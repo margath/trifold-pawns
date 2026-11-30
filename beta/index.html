@@ -4425,6 +4425,9 @@
 
         // The hinge replaces the strip's solid top edge: fold here, don't cut.
         function paintHinge(ctx, x0, x1, y) {
+            // Blank the strip's outline and border first, or their solid colour
+            // shows through the gaps and the fold reads as a cut line.
+            ctx.save(); ctx.fillStyle = '#fff'; ctx.fillRect(x0, y - 4, x1 - x0, 8); ctx.restore();
             strokeFold(ctx, () => { ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); });
         }
 

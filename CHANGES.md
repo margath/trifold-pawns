@@ -1,6 +1,6 @@
 # Change log: Tri-Fold Pawn Maker beta (overhead tokens)
 
-Based on `beta/` of github.com/margath/trifold-pawns. Files changed: `index.html`, `README.md`, `service-worker.js` (cache version bumped to `trifold-v2026.11.30.05`).
+Based on `beta/` of github.com/margath/trifold-pawns. Files changed: `index.html`, `README.md`, `service-worker.js` (cache version bumped to `trifold-v2026.11.30.06`).
 
 ## Added
 
