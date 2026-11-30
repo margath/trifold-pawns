@@ -2830,7 +2830,8 @@
 
         // Throws for a file that isn't a project. The check runs before anything is
         // changed, so a bad file leaves the sheet exactly as it was.
-        async function _loadProjectFromJSON(projectData) {
+        // beforeCommit, if given, runs after the slow work and may throw to cancel.
+        async function _loadProjectFromJSON(projectData, beforeCommit) {
             const problem = projectFileError(projectData);
             if (problem) throw new Error(problem);
 
@@ -2848,6 +2849,8 @@
             }
             const knownCardIds = new Set(cards.map(c => c.id));
             const pawns = await hydrateAll(projectData.pawns, knownCardIds, null, { pawnWidth, pawnHeight });
+
+            if (beforeCommit) await beforeCommit();
 
             // Commit: synchronous, so it can't interleave with anything.
             state.pawnWidth = pawnWidth;
@@ -2896,7 +2899,7 @@
         // cards are silently reused; genuinely different ones sharing an id are
         // re-issued a fresh id, and that file's attachments are redirected to it,
         // so neither project's cards are corrupted by the merge.
-        async function _addProjectFromJSON(projectData) {
+        async function _addProjectFromJSON(projectData, beforeCommit) {
             const problem = projectFileError(projectData);
             if (problem) {
                 alert(problem);
@@ -2930,6 +2933,8 @@
 
             const knownCardIds = new Set(state.actionCards.map(c => c.id).concat(newCards.map(c => c.id)));
             const hydrated = await hydrateAll(projectData.pawns, knownCardIds, idMap, state);
+
+            if (beforeCommit) await beforeCommit();
 
             // Commit synchronously.
             newCards.forEach(c => state.actionCards.push(c));
@@ -6228,24 +6233,67 @@
         }
         // Who a saved copy belongs to. `live` is liveTabKeys().
         //   own     - this tab's slot
-        //   live    - another open tab holds its lock
-        //   closed  - an undo copy, or written under a lock that has been released
+        //   ownUndo - the copy this tab kept before a restore
+        //   live    - another open tab holds its lock (its slot or its undo copy)
+        //   closed  - written under a lock that has been released, or an undo copy
+        //             from a version that didn't record which tab made it
         //   unknown - can't tell: no Web Locks here, or written without one (an
         //             older version of the app, which may still be open)
         function copyOwner(slot, live) {
-            if (slot.key === autosaveKey) return 'own';
-            if (live && live.has(slot.key)) return 'live';
-            if (!String(slot.key).startsWith('tab:')) return 'closed';
+            const key = String(slot.key);
+            if (key === autosaveKey) return 'own';
+            let tab = key;
+            if (!key.startsWith('tab:')) {
+                const parts = key.split(':');          // undo:<tab id>:<id>
+                if (parts.length < 3) return 'closed';
+                tab = 'tab:' + parts[1];
+                if (tab === autosaveKey) return 'ownUndo';
+            }
+            if (live && live.has(tab)) return 'live';
             return live && slot.locked ? 'closed' : 'unknown';
         }
+        const newUndoKey = () => 'undo:' + autosaveKey.slice(4) + ':' + newSlotId();
 
-        // "Delete everything" also leaves a marker in the store. A write checks it
-        // in its own transaction, so one that was prepared before the deletion can't
-        // put a copy back, whether or not the signal below has arrived yet.
+        const CLEAR_SIGNAL_NAME = 'trifold-autosave-cleared';
+
+        // "Delete everything" also leaves a mark. A write checks it in its own
+        // transaction, so one that was prepared before the deletion can't put a copy
+        // back, whether or not the signal below has arrived yet. The mark is kept in
+        // the store and in localStorage: an older version's "Clear previous data"
+        // removes every key in the store but never touches the localStorage one.
+        // A mark is '<time of deletion>:<id>'.
         const CLEARED_MARK = 'meta:cleared';
-        let knownClearMark = '';
+        const CLEARED_MARK_LS = CLEAR_SIGNAL_NAME + '-mark';
+        let knownClearMark = { db: '', ls: '' };
+        let lastActivityAt = 0;             // latest event or render that asked for a save
+        function localClearMark() {
+            try { return localStorage.getItem(CLEARED_MARK_LS) || ''; } catch (err) { return ''; }
+        }
         async function readClearMark() {
-            return (await idbTx('readonly', st => st.get(CLEARED_MARK))) || '';
+            const db = (await idbTx('readonly', st => st.get(CLEARED_MARK))) || '';
+            return { db, ls: localClearMark() };
+        }
+        // The marks in `now` that record a deletion `then` didn't know about. A mark
+        // that has merely disappeared is not a new deletion.
+        function newClearMarks(then, now) {
+            return ['db', 'ls'].filter(k => now[k] && now[k] !== then[k]).map(k => now[k]);
+        }
+        // Another tab has deleted every saved copy: cancel what was queued, and don't
+        // write the deleted copy back. If this tab has been used since the deletion,
+        // anything that differs from that copy is new work and is saved.
+        function noteDeletion(mark) {
+            const fresh = newClearMarks(knownClearMark, mark);
+            if (!fresh.length) return;
+            knownClearMark = mark;
+            const usedSince = lastActivityAt > Math.max(...fresh.map(m => parseInt(m, 10) || 0));
+            autosaveGen++;
+            clearTimeout(autosaveTimer); autosaveTimer = null;
+            if (!usedSince) autosaveSuppress = state.pawns.length ? makeSnapshot().json : null;
+            else if (lastSavedJson) autosaveSuppress = lastSavedJson;
+            lastSavedJson = null;
+            previousSnapshot = null;
+            updateRestoreButton();
+            if (usedSince) scheduleAutosave();
         }
         // Stores a copy only if nothing has been deleted since `mark` was read.
         async function putUnlessCleared(key, snap, mark) {
@@ -6253,7 +6301,8 @@
             await idbTx('readwrite', st => {
                 const req = st.get(CLEARED_MARK);
                 req.onsuccess = () => {
-                    if ((req.result || '') === mark) { st.put(snap, key); written = true; }
+                    const now = { db: req.result || '', ls: localClearMark() };
+                    if (!newClearMarks(mark, now).length) { st.put(snap, key); written = true; }
                 };
                 return req;
             });
@@ -6262,20 +6311,19 @@
 
         // "Delete everything" has to reach tabs that are already holding a queued
         // write, or they would put their copy straight back.
-        const CLEAR_SIGNAL = 'trifold-autosave-cleared';
+        const CLEAR_SIGNAL = CLEAR_SIGNAL_NAME;
         let clearChannel = null;
         try { if (window.BroadcastChannel) clearChannel = new BroadcastChannel(CLEAR_SIGNAL); } catch (err) { clearChannel = null; }
-        function announceCleared() {
+        function announceCleared(mark) {
             try {
-                if (clearChannel) clearChannel.postMessage({ from: autosaveKey });
-                else localStorage.setItem(CLEAR_SIGNAL, String(Date.now()));
+                if (clearChannel) clearChannel.postMessage({ from: autosaveKey, mark });
+                else localStorage.setItem(CLEAR_SIGNAL, mark);
             } catch (err) { /* best effort */ }
         }
-        // Another tab deleted every saved copy: drop anything this tab had queued,
-        // remove its own slot (after any write already in flight), and keep quiet
+        // The signal from a version that leaves no mark: drop anything queued, remove
+        // this tab's own slot (after any write already in flight), and keep quiet
         // until the project changes again.
-        function onSavedCopiesCleared() {
-            readClearMark().then(mark => { knownClearMark = mark; }).catch(() => {});
+        function onClearedByOlderVersion() {
             autosaveGen++;
             clearTimeout(autosaveTimer); autosaveTimer = null;
             lastSavedJson = null;
@@ -6284,8 +6332,12 @@
             queueWrite(() => idbTx('readwrite', st => { st.delete(autosaveKey); })).catch(err => autosaveFailed(err));
             updateRestoreButton();
         }
-        if (clearChannel) clearChannel.onmessage = e => { if (e.data && e.data.from !== autosaveKey) onSavedCopiesCleared(); };
-        window.addEventListener('storage', e => { if (e.key === CLEAR_SIGNAL && e.newValue) onSavedCopiesCleared(); });
+        function onClearSignal(mark) {
+            if (typeof mark === 'string' && mark.includes(':')) noteDeletion({ db: mark, ls: mark });
+            else onClearedByOlderVersion();
+        }
+        if (clearChannel) clearChannel.onmessage = e => { if (e.data && e.data.from !== autosaveKey) onClearSignal(e.data.mark); };
+        window.addEventListener('storage', e => { if (e.key === CLEAR_SIGNAL && e.newValue) onClearSignal(e.newValue); });
 
         let autosaveTimer = null;
         let autosaveStarted = false;        // set once start-up has read the saved slots
@@ -6329,6 +6381,9 @@
                 });
             } finally { db.close(); }
         }
+        // Only records holding a project are slots. The deletion mark (a plain
+        // string under 'meta:cleared') has no `json`, so it is filtered out here and
+        // is never pruned, offered or restored. Working as intended.
         async function readSlots() {
             const [keys, vals] = await idbTx('readonly', st => [st.getAllKeys(), st.getAll()]);
             return keys.map((key, i) => ({ key, ...vals[i] })).filter(v => v && typeof v.json === 'string');
@@ -6341,6 +6396,7 @@
         // A burst of changes costs one save: the timer starts at the first change
         // and is not pushed back by later ones, so constant editing can't starve it.
         function scheduleAutosave() {
+            lastActivityAt = Date.now();
             if (!autosaveStarted || autosaveTimer) return;
             autosaveTimer = setTimeout(runAutosave, 1500);
         }
@@ -6357,10 +6413,7 @@
                 const snap = makeSnapshot();
                 if (snap.json === autosaveBaseline || snap.json === lastSavedJson || snap.json === autosaveSuppress) return;
                 if (!await putUnlessCleared(autosaveKey, snap, knownClearMark)) {
-                    // Deleted from another tab: keep quiet until the next change.
-                    knownClearMark = await readClearMark();
-                    lastSavedJson = null; autosaveSuppress = snap.json;
-                    previousSnapshot = null; updateRestoreButton();
+                    noteDeletion(await readClearMark());
                     return;
                 }
                 lastSavedJson = snap.json; autosaveSuppress = null;
@@ -6389,8 +6442,11 @@
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') runAutosave(); });
         window.addEventListener('pagehide', runAutosave);
 
-        // The newest copy worth offering, never one another open tab is writing.
-        // It remembers the deletion marker it was read under.
+        // The newest copy worth offering, never one another open tab is known to be
+        // writing. It remembers the deletion mark it was read under.
+        // Copies of 'unknown' ownership are offered on purpose (working as intended):
+        // where ownership can't be checked, hiding them would stop recovery after a
+        // crash or a closed tab, and restoring one deletes nothing.
         function pickCandidate(slots, onScreenJson, live, mark) {
             const best = slots
                 .filter(sl => !['own', 'live'].includes(copyOwner(sl, live)) && sl.json !== onScreenJson)
@@ -6457,13 +6513,22 @@
         // undo copy and replacing it. The page is locked for the duration.
         async function withPreviousData(work) {
             if (!previousSnapshot || restoring) return;
+            const { json, clearMark } = previousSnapshot;
+            // Throws if the saved copies have been deleted since this one was read.
+            const stillSaved = async () => {
+                const now = await readClearMark();
+                if (!newClearMarks(clearMark, now).length) return;
+                noteDeletion(now);
+                previousSnapshot = null;
+                throw new Error('The saved copies were deleted, so nothing was changed.');
+            };
             let data;
-            try { data = JSON.parse(previousSnapshot.json); }
+            try { data = JSON.parse(json); }
             catch (err) { alert('The saved copy could not be read.'); return; }
             restoring = true; updateRestoreButton();
             autosaveHold++; importBusyBegin();
             try {
-                await runImport(() => work(data));
+                await runImport(() => work(data, stillSaved, clearMark));
             } catch (err) {
                 console.warn('[autosave] previous data failed', err);
                 alert((err && err.message) || 'Could not use the saved copy.');
@@ -6477,16 +6542,15 @@
         // of its own, so a restore that wasn't wanted is undone by pressing the
         // button again (that slot is then the newest copy on offer).
         function restorePreviousData() {
-            const mark = previousSnapshot ? previousSnapshot.clearMark : '';
-            return withPreviousData(async (data) => {
+            return withPreviousData(async (data, stillSaved, mark) => {
                 // Keep the current project first; if that can't be written the
                 // restore is abandoned rather than risking the work on screen.
                 const undo = makeSnapshot();
-                if (!await queueWrite(() => putUnlessCleared('undo:' + newSlotId(), undo, mark))) {
+                if (!await queueWrite(() => putUnlessCleared(newUndoKey(), undo, mark))) {
                     previousSnapshot = null;
-                    throw new Error('The saved copies were deleted, so nothing was restored.');
+                    throw new Error('The saved copies were deleted, so nothing was changed.');
                 }
-                await _loadProjectFromJSON(data);
+                await _loadProjectFromJSON(data, stillSaved);
                 lastSavedJson = null; autosaveSuppress = null;
                 const latestMark = await readClearMark();
                 previousSnapshot = pickCandidate(await readSlots(), JSON.stringify(buildProjectData()), await liveTabKeys(), latestMark);
@@ -6497,7 +6561,7 @@
         // Adds the saved copy's pawns to what is on screen. Nothing is replaced, so
         // there is nothing to undo; the saved copy stays on offer.
         function appendPreviousData() {
-            return withPreviousData(async (data) => { await _addProjectFromJSON(data); });
+            return withPreviousData(async (data, stillSaved) => { await _addProjectFromJSON(data, stillSaved); });
         }
 
         // Deletes the copies left by earlier sessions (and undo copies), but not
@@ -6512,19 +6576,16 @@
                     : 'The project on screen, this session’s autosave and any other open tabs are not affected.';
                 if (!confirm('Delete the previous data saved in this browser? ' + effect)) return;
                 await queueWrite(async () => {
+                    // Copies first, then locks: a tab that appears in between has
+                    // nothing in the list, and every listed writer's lock is checked.
+                    const slots = await readSlots();
                     const live = await liveTabKeys();
-                    await idbTx('readwrite', st => {
-                        const req = st.openCursor();
-                        req.onsuccess = () => {
-                            const c = req.result;
-                            if (!c) return;
-                            const owner = copyOwner({ key: c.key, locked: c.value && c.value.locked }, live);
-                            // Without a warning above, only copies known to be closed go.
-                            if (c.key !== CLEARED_MARK && (owner === 'closed' || (unsure && owner === 'unknown'))) st.delete(c.key);
-                            c.continue();
-                        };
-                        return req;
+                    // Without a warning above, only copies known to be closed go.
+                    const doomed = slots.filter(sl => {
+                        const owner = copyOwner(sl, live);
+                        return owner === 'closed' || owner === 'ownUndo' || (unsure && owner === 'unknown');
                     });
+                    await idbTx('readwrite', st => { doomed.forEach(sl => st.delete(sl.key)); });
                 });
             } catch (err) {
                 console.warn('[autosave] clear previous failed', err);
@@ -6543,13 +6604,11 @@
             if (!confirm('Delete the copies of your project that this browser has saved, including those of other open tabs? Files you saved to your computer are not affected.')) return;
             autosaveGen++;
             clearTimeout(autosaveTimer); autosaveTimer = null;
-            const mark = newSlotId();
-            let olderCopies = false;
+            const mark = Date.now() + ':' + newSlotId();
             try {
-                const live = await liveTabKeys();
-                olderCopies = (await readSlots()).some(sl => copyOwner(sl, live) === 'unknown');
+                try { localStorage.setItem(CLEARED_MARK_LS, mark); } catch (err) { /* the store still gets it */ }
                 await queueWrite(() => idbTx('readwrite', st => { st.clear(); st.put(mark, CLEARED_MARK); }));
-                knownClearMark = mark;
+                knownClearMark = { db: mark, ls: mark };
             } catch (err) {
                 console.warn('[autosave] delete failed', err);
                 alert('Could not delete the saved copies: ' + ((err && err.message) || err));
@@ -6558,11 +6617,10 @@
             }
             previousSnapshot = null; lastSavedJson = null;
             autosaveSuppress = state.pawns.length ? makeSnapshot().json : null;
-            announceCleared();
+            announceCleared(mark);
             updateRestoreButton();
-            showToast('Saved copies deleted from this browser.' + (olderCopies
-                ? ' If an older version of this app is open in another tab, close or reload it, or it may save a copy again.' : ''),
-                olderCopies ? 12000 : undefined);
+            // Said every time: an older version can't be detected reliably.
+            showToast('Saved copies deleted from this browser. If an older version of this app is open in another tab, close or reload it, or it may save a copy again.', 12000);
         }
 
         function showToast(message, ms) {
