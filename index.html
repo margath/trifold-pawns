@@ -1034,6 +1034,9 @@
             background: #1a1a1a; border: 1px solid #383838; border-radius: 3px;
             padding: 0 4px; font-size: 10.5px; color: #ddd;
         }
+        #cf-status { margin-top: 8px; padding-top: 8px; border-top: 1px solid #333; font-weight: 600; }
+        #cf-status.cf-on { color: #f0b45a; }
+        #cf-status.cf-off { color: #8fd6b5; }
         .privacy-foot {
             margin: 12px 0 0; font-size: 11px; font-style: italic;
             color: #8a8a8a; line-height: 1.5;
@@ -1431,11 +1434,12 @@
 
                     <section class="privacy-item">
                         <h3>✅ No accounts, analytics, cookies or tracking</h3>
-                        <p>There is no sign-in, no analytics script, and no advertising. The app sets no
-                           cookies. Its browser storage is the saved copy of your project described
-                           above, a couple of small settings (paper size, last game system), and, if
-                           installed, its own offline files. Clearing site data for this site removes
-                           all of it.</p>
+                        <p>There is no sign-in and no advertising, and the app itself has no analytics
+                           script and sets no cookies. Its browser storage is the saved copy of your
+                           project described above, a couple of small settings (paper size, last game
+                           system), and, if installed, its own offline files. Clearing site data for
+                           this site removes all of it. Cloudflare, which hosts the site, may add its
+                           own traffic measurement; see Hosting below.</p>
                         <p>The button below deletes only the saved copies of your project. The
                            settings and offline files stay. Your project is saved again the next time
                            you change it.</p>
@@ -1444,9 +1448,11 @@
 
                     <section class="privacy-item">
                         <h3>✅ No third-party requests</h3>
-                        <p>The page loads no external scripts, fonts, or images — everything is embedded
-                           in the file itself. The only thing it asks the server for is its own starter
-                           project and, if installed, its own offline copy.</p>
+                        <p>The app's own code loads no external scripts, fonts, or images — everything is
+                           embedded in the file itself. The only things it asks the server for are its
+                           own starter project and, if installed, its own offline copy. The one exception
+                           is the measurement script Cloudflare may add when it serves the page (see
+                           Hosting below).</p>
                     </section>
 
                     <section class="privacy-item">
@@ -1464,6 +1470,10 @@
                         <p>That processing is Cloudflare's, not ours; we never see it, and it happens
                            for any site they serve. Their handling of it is described in the
                            <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare Privacy Policy</a>.</p>
+                        <p>Cloudflare can also insert its own Web Analytics script into pages it serves. It
+                           loads from static.cloudflareinsights.com. This app does not add it and cannot
+                           see its data. The line below checks whether it is present on this page right now.</p>
+                        <p id="cf-status"></p>
                     </section>
 
                     <section class="privacy-item privacy-item-caveat">
@@ -5667,7 +5677,51 @@
             const el = document.getElementById(id);
             if (el) el.style.display = visible ? 'flex' : 'none';
         }
-        function openPrivacyModal()  { setOverlay('privacy-modal', true); }
+        /* Live check for Cloudflare's web analytics. Cloudflare can inject its script when it
+           serves the page, so it is not in this file. This looks for the script tag (marked
+           data-cf-beacon, loaded from cloudflareinsights.com) and for requests to
+           cloudflareinsights.com or /cdn-cgi/rum. It reports only what this page can see: a
+           content blocker can hide the script, so "not detected" is not a guarantee. */
+        function findCfAnalytics() {
+            const tag = Array.from(document.querySelectorAll('script')).some(s =>
+                /cloudflareinsights\.com/i.test(s.src || '') || s.hasAttribute('data-cf-beacon'));
+            let seen = false;
+            try {
+                seen = performance.getEntriesByType('resource')
+                    .some(e => /cloudflareinsights\.com|\/cdn-cgi\/rum/i.test(e.name));
+            } catch (e) { /* resource timing unavailable */ }
+            return { tag, seen, found: tag || seen };
+        }
+        function updateCfStatus() {
+            const el = document.getElementById('cf-status');
+            if (!el) return;
+            if (location.protocol === 'file:') {
+                el.className = 'cf-off';
+                el.textContent = '✅ Opened from a file on your device, so no web host or Cloudflare script is involved.';
+                return;
+            }
+            const r = findCfAnalytics();
+            el.className = r.found ? 'cf-on' : 'cf-off';
+            el.textContent = r.found
+                ? '⚠️ Detected right now: Cloudflare\'s web analytics script is present on this page' +
+                  (r.seen ? ' and has made requests to Cloudflare.' : '.')
+                : '✅ Not detected right now: no Cloudflare analytics script or requests were found on this page. ' +
+                  'A content blocker could hide one, so this shows what the page can see, not a guarantee.';
+        }
+        let cfWatching = false;
+        function watchCfAnalytics() {
+            if (cfWatching) return;
+            cfWatching = true;
+            // Catch a script added after load, such as one injected by the host.
+            const mo = new MutationObserver(updateCfStatus);
+            mo.observe(document.head, { childList: true });
+            mo.observe(document.body, { childList: true });
+        }
+        function openPrivacyModal() {
+            updateCfStatus();
+            watchCfAnalytics();
+            setOverlay('privacy-modal', true);
+        }
         function closePrivacyModal() { setOverlay('privacy-modal', false); }
 
         function openAboutModal()  { setOverlay('about-modal', true); }
