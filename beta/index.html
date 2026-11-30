@@ -1351,12 +1351,13 @@
                         <input type="checkbox" id="toggle-overhead" onchange="toggleOverhead(event)">
                         Overhead tokens
                     </label>
-                    <label class="check-row sub-check" id="overhead-style-row" title="Separate token: a round token on its own sheet, for pawns you have already printed. Attached circle or triangles: printed as part of the standee strip, so they need Standees ticked.">
+                    <label class="check-row sub-check" id="overhead-style-row" title="Attached triangles or circles: printed as part of the standee strip, so they need Standees ticked. Separate token: a round token on its own sheet, for pawns you have already printed.">
                         style
                         <select id="overhead-style" onchange="setOverheadStyle(event)">
-                            <option value="separate">Separate token</option>
-                            <option value="circle">Attached circle</option>
                             <option value="triangles">Attached triangles</option>
+                            <option value="circle">Attached flat circle</option>
+                            <option value="stem">Attached circle on stem</option>
+                            <option value="separate">Separate token</option>
                         </select>
                     </label>
                     <label class="check-row sub-check" id="spine-row" title="Adds an I-shaped insert to the separate tokens: a spine down the middle of the pawn and a foot under it, so lifting the topper lifts the pawn. Each pawn can still opt out in its editor.">
@@ -1615,9 +1616,10 @@
             // Whether the round tokens carry the spine & foot. On unless switched off;
             // each pawn can also opt out (pawn.ovSpine).
             showSpine: true,
-            // How overheads are made: 'separate' token, or attached to the
-            // standee strip as a 'circle' or as 'triangles'.
-            ovStyle: 'separate',
+            // How overheads are made: attached to the standee strip as
+            // 'triangles', a flat 'circle' or a circle on a 'stem', or as a
+            // 'separate' token.
+            ovStyle: 'triangles',
             // Print-only switch for the standee sheet (it always stays visible
             // on screen, because it is the editing surface), plus paper setup.
             printStandees: true,
@@ -1752,8 +1754,8 @@
             { value: TOKEN_FIT, label: 'Fits standee top (folds on)' },
             { value: 1, label: 'Flat disc (1\u00d7 base)' }
         ];
-        const OVERHEAD_STYLES = ['separate', 'circle', 'triangles'];
-        function cleanOverheadStyle(v) { return OVERHEAD_STYLES.includes(v) ? v : 'separate'; }
+        const OVERHEAD_STYLES = ['triangles', 'circle', 'stem', 'separate'];
+        function cleanOverheadStyle(v, fallback = 'triangles') { return OVERHEAD_STYLES.includes(v) ? v : fallback; }
         // True when overheads are part of the standee strip rather than pieces of their own.
         function overheadAttached() { return state.ovStyle !== 'separate'; }
         function ovIsFit(pawn) { return Math.abs((pawn.ovSize || 1) - TOKEN_FIT) < 0.01; }
@@ -2881,8 +2883,9 @@
             state.showOverhead = !!projectData.showOverhead;
             // Absent in files from before the spine existed, which should get it.
             state.showSpine = projectData.showSpine !== false;
-            // Files without a style (or with an unknown one) keep the separate token.
-            state.ovStyle = cleanOverheadStyle(projectData.ovStyle);
+            // Without a known style, a file that was already using overheads keeps
+            // the separate token; one that never did starts on the default.
+            state.ovStyle = cleanOverheadStyle(projectData.ovStyle, state.showOverhead ? 'separate' : 'triangles');
             state.printStandees = projectData.printStandees !== false;
             // Paper setup is only taken from files that carry it, so opening an
             // older project doesn't undo the paper you have already chosen.
@@ -4026,11 +4029,11 @@
                         : 'Spine & foot need the \u201cFits standee top\u201d size.';
                 }
 
-                // Size, and spine & foot, belong to the separate token only; the
-                // triangles have no optional fold lines.
+                // Size, and spine & foot, belong to the separate token only.
                 ovOpts.appendChild(bgLabel);
                 if (!overheadAttached()) ovOpts.appendChild(sizeLabel2);
-                if (state.ovStyle !== 'triangles') ovOpts.appendChild(foldLabel);
+                // Only the separate token and the flat circle have optional fold lines.
+                if (state.ovStyle === 'separate' || state.ovStyle === 'circle') ovOpts.appendChild(foldLabel);
                 ovOpts.appendChild(labelLabel);
                 if (!overheadAttached()) ovOpts.appendChild(spineLabel);
                 settingsDiv.appendChild(ovOpts);
@@ -4038,10 +4041,16 @@
                 if (overheadAttached()) {
                     const help = document.createElement('details'); help.className = 'ov-help';
                     help.innerHTML = state.ovStyle === 'circle'
-                        ? '<summary>How the attached circle goes together</summary><ol>' +
+                        ? '<summary>How the flat circle goes together</summary><ol>' +
                           '<li>Cut out the strip and circle as one piece. Don\u2019t cut along the dashed line where they join.</li>' +
                           '<li>Fold and glue the pawn as usual.</li>' +
                           '<li>Fold the circle over the top, then fold its two round flaps down over the sides.</li></ol>'
+                        : state.ovStyle === 'stem'
+                        ? '<summary>How the circle on a stem goes together</summary><ol>' +
+                          '<li>Cut out the strip, stem and circle as one piece. Don\u2019t cut along the dashed lines across the stem.</li>' +
+                          '<li>Fold and glue the pawn as usual.</li>' +
+                          '<li>Fold <b>1</b>: bend the stem outwards, away from the pawn, until it is level.</li>' +
+                          '<li>Fold <b>2</b>: fold the circle back over the stem, picture side up. It now sits centred on the top of the pawn; a dab of glue between stem and circle holds it flat.</li></ol>'
                         : '<summary>How the attached triangles go together</summary><ol>' +
                           '<li>Cut out the strip and all four triangles as one piece. Don\u2019t cut along the dashed lines where they join.</li>' +
                           '<li>Fold and glue the pawn as usual.</li>' +
@@ -4387,15 +4396,24 @@
         // strip, hinged on its top edge, so it is cut out in one piece with the
         // pawn and folded over the top.
         //
-        // 'circle': the circle that circumscribes the pawn's triangular top,
+        // 'circle' (the flat circle): the circle that circumscribes the pawn's triangular top,
         // hinged along one side of that triangle on the first panel (next to the
         // glue tab). The part of the circle beyond the hinge is left off; the
         // other two round flaps fold down over the sides.
+        //
+        // 'stem': the same circle, whole, on a short stem above the first panel.
+        // The stem folds outwards at the strip's edge and the circle folds back
+        // over it, picture up. Both the stem and the distance from the pawn's
+        // side to the middle of its top are B / (2 sqrt 3), so the circle's
+        // centre lands on the centre of the triangle.
         //
         // 'triangles': one equilateral triangle the size of the top above each of
         // the three panels, all with the picture, plus a small plain one above the
         // glue tab to paste to.
         const ATTACH_PAD = 8;   // px above the highest flap, so its cut line is not clipped
+        const STEM_W = 0.4;     // stem width, x pawn base width
+        // Stem length between its two folds: the inradius of the pawn's top.
+        function overheadStemPx(B) { return B / (2 * Math.sqrt(3)); }
 
         // Returns a taller canvas holding the strip with its flaps above it. The
         // strip keeps its width: the circle overhangs its panel by less than the
@@ -4403,10 +4421,10 @@
         function attachOverheadFlaps(strip, pawn) {
             const B = (pawn.pawnWidth || state.pawnWidth) * OV_DPI;
             const tabW = strip.width - 3 * B;
-            const circle = state.ovStyle === 'circle';
+            const style = state.ovStyle;
             const D = Math.round(B * TOKEN_FIT), r = D / 2;
-            const triH = B * Math.sqrt(3) / 2;
-            const top = Math.ceil(circle ? 1.5 * r : triH) + ATTACH_PAD;
+            const flapH = { circle: 1.5 * r, stem: overheadStemPx(B) + D, triangles: B * Math.sqrt(3) / 2 }[style];
+            const top = Math.ceil(flapH) + ATTACH_PAD;
 
             const canvas = document.createElement('canvas');
             canvas.width = strip.width; canvas.height = strip.height + top;
@@ -4415,7 +4433,8 @@
             const ctx = canvas.getContext('2d');
             ctx.drawImage(strip, 0, top);
 
-            if (circle) paintCircleFlap(ctx, pawn, tabW + B / 2, top, D);
+            if (style === 'circle') paintCircleFlap(ctx, pawn, tabW + B / 2, top, D);
+            else if (style === 'stem') paintStemCircle(ctx, pawn, tabW + B / 2, top, B, D);
             else {
                 for (let i = 0; i < 3; i++) paintTriangleFlap(ctx, pawn, tabW + i * B, top, B);
                 paintTabFlap(ctx, tabW, top, Math.min(tabW, B));
@@ -4461,6 +4480,57 @@
             ctx.save();
             ctx.setLineDash([]); ctx.strokeStyle = '#222'; ctx.lineWidth = 2.5;
             arc(); ctx.stroke();
+            ctx.restore();
+        }
+
+        // cx: middle of the panel; y: the strip's top edge; B: base width; D: circle diameter.
+        function paintStemCircle(ctx, pawn, cx, y, B, D) {
+            const PI = Math.PI, r = D / 2, len = overheadStemPx(B), half = STEM_W * B / 2;
+            const cy = y - len - r;             // the circle's rim starts at the second fold
+            const gap = Math.asin(half / r);    // where the stem meets the rim
+            const join = cy + r * Math.cos(gap);
+            const rim = () => { ctx.beginPath(); ctx.arc(cx, cy, r, PI / 2 + gap, PI * 5 / 2 - gap); };
+
+            // Stem: plain paper tinted with the pawn's colour, hidden once folded.
+            ctx.save();
+            ctx.fillStyle = pawn.ovBg || '#ffffff'; ctx.fillRect(cx - half, join, 2 * half, y - join);
+            ctx.globalAlpha = 0.14; ctx.fillStyle = pawn.borderColor;
+            ctx.fillRect(cx - half, join, 2 * half, y - join);
+            ctx.restore();
+
+            ctx.save();
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, PI * 2);
+            ctx.fillStyle = pawn.ovBg || '#ffffff'; ctx.fill();
+            ctx.clip();
+            paintOverheadArt(ctx, pawn, cx, cy, D, D);
+            ctx.restore();
+
+            paintOverheadLabels(ctx, pawn, cx, cy, r);
+
+            ctx.save();
+            ctx.setLineDash([]);
+            ctx.strokeStyle = pawn.borderColor; ctx.lineWidth = 10;
+            ctx.beginPath(); ctx.arc(cx, cy, r - 5, 0, PI * 2); ctx.stroke();
+            ctx.restore();
+
+            // Fold 1 at the strip's edge, fold 2 where the stem reaches the circle.
+            paintHinge(ctx, cx - half, cx + half, y);
+            paintHinge(ctx, cx - half, cx + half, y - len);
+
+            // One cut line: up one side of the stem, round the circle, down the other.
+            ctx.save();
+            ctx.setLineDash([]); ctx.strokeStyle = '#222'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(cx - half, y); ctx.lineTo(cx - half, join); ctx.stroke();
+            rim(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx + half, join); ctx.lineTo(cx + half, y); ctx.stroke();
+            // Numbers beside the folds, in the order they are made.
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 18px sans-serif';
+            [y - 15, y - len].forEach((ty, i) => {
+                const tx = cx + half + 20;
+                ctx.beginPath(); ctx.arc(tx, ty, 13, 0, PI * 2);
+                ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#222'; ctx.fillText(String(i + 1), tx, ty + 1);
+            });
             ctx.restore();
         }
 

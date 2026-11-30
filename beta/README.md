@@ -46,18 +46,27 @@ footer. The choice applies to the whole project and is saved with it.
 
 | Style | What prints | Use it for |
 | --- | --- | --- |
-| **Separate token** (default) | A round token on its own sheet, with an optional spine & foot. | Adding overheads to pawns you have already printed. |
-| **Attached circle** | A circle above the first panel (next to the glue tab), joined to the strip. | New pawns, with one cut. |
-| **Attached triangles** | A triangle above each of the three panels, plus a small plain one above the glue tab. | New pawns, with straight cuts only. |
+| **Attached triangles** (default) | A triangle above each of the three panels, plus a small plain one above the glue tab. | New pawns, with straight cuts only. |
+| **Attached flat circle** | A circle with a flat bottom above the first panel (next to the glue tab). | A round top with two flaps folded down the sides. |
+| **Attached circle on stem** | A whole circle on a short stem above the first panel. | A flat round top centred on the pawn. |
+| **Separate token** | A round token on its own sheet, with an optional spine & foot. | Adding overheads to pawns you have already printed. |
 
-### Attached circle and triangles
+Projects saved before styles existed open as **Separate token** if overheads were
+switched on, and as **Attached triangles** otherwise.
 
-- Both are cut out with the strip as one piece. **Dashed lines fold, solid lines cut**;
-  the dashed line along the top of the strip is the hinge, so don't cut it.
-- **Circle:** the same size as the fitted separate token (2/&radic;3 x the base width),
+### Attached styles
+
+- Each is cut out with the strip as one piece. **Dashed lines fold, solid lines cut**;
+  dashed lines where a shape joins the strip or its stem are folds, so don't cut them.
+- **Flat circle:** the same size as the fitted separate token (2/&radic;3 x the base width),
   hinged along one side of its fold triangle. Glue the pawn, fold the circle over the
   top, then fold the two round flaps down. **Fold lines** hides the dashes on those two
   flaps; the hinge stays marked.
+- **Circle on stem:** the same size circle, kept whole. Glue the pawn, fold **1**
+  bends the stem outwards until level, then fold **2** brings the circle back over the
+  stem, picture side up. The stem is as long as the distance from the pawn's side to the
+  middle of its top (base width / 2&radic;3), so the circle lands centred. A dab of
+  glue between stem and circle holds it flat.
 - **Triangles:** each is the size of the pawn's top and shows the picture, with the name
   and number along its base. Glue the pawn, fold in the small plain triangle first, then
   the others one at a time, gluing each onto what is under it. The one folded last shows.
