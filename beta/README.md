@@ -40,8 +40,35 @@ then Name/Number, stats, traits, Action Cards, appearance, and image position.
 
 ## Overhead tokens
 
-For play on a map viewed from above, pawns can have a **round overhead token** that
-goes on top of the standee.
+For play on a map viewed from above, pawns can have an **overhead** on top of the
+standee, in one of three styles chosen with **style** under *Overhead tokens* in the
+footer. The choice applies to the whole project and is saved with it.
+
+| Style | What prints | Use it for |
+| --- | --- | --- |
+| **Separate token** (default) | A round token on its own sheet, with an optional spine & foot. | Adding overheads to pawns you have already printed. |
+| **Attached circle** | A circle above the first panel (next to the glue tab), joined to the strip. | New pawns, with one cut. |
+| **Attached triangles** | A triangle above each of the three panels, plus a small plain one above the glue tab. | New pawns, with straight cuts only. |
+
+### Attached circle and triangles
+
+- Both are cut out with the strip as one piece. **Dashed lines fold, solid lines cut**;
+  the dashed line along the top of the strip is the hinge, so don't cut it.
+- **Circle:** the same size as the fitted separate token (2/&radic;3 x the base width),
+  hinged along one side of its fold triangle. Glue the pawn, fold the circle over the
+  top, then fold the two round flaps down. **Fold lines** hides the dashes on those two
+  flaps; the hinge stays marked.
+- **Triangles:** each is the size of the pawn's top and shows the picture, with the name
+  and number along its base. Glue the pawn, fold in the small plain triangle first, then
+  the others one at a time, gluing each onto what is under it. The one folded last shows.
+- They are part of the standee strip, so they print and export only with **Standees**
+  ticked, and the strip is taller on the sheet.
+- The picture is adjusted with the **Zoom**, **Rotate**, **X-Pos** and **Y-Pos** sliders;
+  dragging and scrolling work on the separate token only. **Size** and **Spine & foot**
+  also apply to the separate token only.
+
+The settings below describe the separate token; picture, background, name & number and
+the per-pawn checkbox apply to every style.
 
 - **Project-wide switch:** tick **Overhead tokens** under *Sheets to print* in the
   footer (off by default). While it is off no tokens show, print or export, but every
@@ -113,7 +140,7 @@ browser's own Ctrl/Cmd+P, which gives the same result).
 | Checkbox | Sheet |
 | --- | --- |
 | **Standees** | The foldable standee strips. |
-| **Overhead tokens** | The round tokens, gathered on one sheet (see above). |
+| **Overhead tokens** | Separate tokens, gathered on one sheet (see above). Attached styles print on the Standees sheet. |
 | **GM summary sheet** | The stat tracker: stat blocks with consumable resource boxes beneath each pawn. |
 | **Power cards** | The Action Card reference, listing each pawn with its attached cards. Pawn-specific overrides replace the library defaults and are marked with `*`. Skipped (with a note) when no pawn has a card attached. |
 

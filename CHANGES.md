@@ -1,8 +1,14 @@
 # Change log: Tri-Fold Pawn Maker beta (overhead tokens)
 
-Based on `beta/` of github.com/margath/trifold-pawns. Files changed: `index.html`, `README.md`, `service-worker.js` (cache version bumped to `trifold-v2026.11.10.01`).
+Based on `beta/` of github.com/margath/trifold-pawns. Files changed: `index.html`, `README.md`, `service-worker.js` (cache version bumped to `trifold-v2026.11.30.05`).
 
 ## Added
+
+### Attached overheads
+- New project-wide **style** choice under *Overhead tokens*: **Separate token** (default, unchanged), **Attached circle** or **Attached triangles**.
+- Attached circle: hinged on the top edge of the first panel, next to the glue tab.
+- Attached triangles: one on each of the three panels, plus a plain one above the glue tab.
+- New project-level saved field `ovStyle`; files without it load as separate tokens.
 
 ### Overhead tokens (toppers)
 - Optional round token per pawn, sitting on top of the trifold standee for top-down map views.
