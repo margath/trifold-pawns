@@ -766,6 +766,20 @@
         .check-row.sub-check { margin-left: 20px; font-size: 11px; color: #bbb; }
         .check-row.sub-check.is-off { opacity: 0.45; }
         #overhead-style { width: auto; flex: 1; min-width: 0; padding: 2px; }
+        .ov-style-help { display: block; margin: 0 0 4px 20px; text-align: left; }
+        .ov-style-lead { margin: 0 0 12px; font-size: 12px; color: #ccc; line-height: 1.55; }
+        .ov-style-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+        .ov-style-card { background: #222; border: 1px solid #383838; border-radius: 6px; padding: 10px 12px; }
+        .ov-style-card h3 { margin: 0; font-size: 13px; color: #fff; }
+        .ov-style-card p { margin: 6px 0 0; font-size: 11.5px; color: #b5b5b5; line-height: 1.55; }
+        .ov-style-card p.ov-style-tag { margin: 2px 0 8px; color: #8ab4d8; }
+        .ov-diagram { display: block; width: 100%; height: auto; background: #fff; border-radius: 4px; }
+        .ov-diagram rect, .ov-diagram path, .ov-diagram circle { stroke: #222; stroke-width: 1; }
+        .ov-diagram .ovd-tab { fill: #e3e3e3; }
+        .ov-diagram .ovd-panel, .ov-diagram .ovd-plain { fill: #fff; }
+        .ov-diagram .ovd-shape { fill: #f3c9c4; }
+        .ov-diagram .ovd-fold { fill: none; stroke-dasharray: 3 2; stroke-width: 1.4; }
+        .ov-diagram text { font: bold 7px sans-serif; fill: #333; text-anchor: middle; }
         .ov-help { font-size: 11.5px; color: #555; line-height: 1.5; }
         .ov-help summary { cursor: pointer; font-weight: bold; color: #2c3e50; }
         .ov-help ol { margin: 6px 0 0 18px; padding: 0; }
@@ -1360,6 +1374,7 @@
                             <option value="separate">Separate token</option>
                         </select>
                     </label>
+                    <button type="button" class="inline-link ov-style-help" onclick="openOverheadModal()">What do these styles look like?</button>
                     <label class="check-row sub-check" id="spine-row" title="Adds an I-shaped insert to the separate tokens: a spine down the middle of the pawn and a foot under it, so lifting the topper lifts the pawn. Each pawn can still opt out in its editor.">
                         <input type="checkbox" id="toggle-spine" checked onchange="toggleSpine(event)">
                         with spine &amp; foot
@@ -1552,6 +1567,47 @@
                         Everything you make here stays on your own device — see
                         <button class="inline-link" onclick="closeAboutModal(); openPrivacyModal();">Privacy</button>.
                     </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- What the four overhead styles look like and how they go together. -->
+        <div class="card-modal" id="overhead-modal">
+            <div class="card-modal-panel" role="dialog" aria-modal="true" aria-labelledby="overhead-modal-title">
+                <div class="card-modal-header">
+                    <h2 id="overhead-modal-title">Overhead styles</h2>
+                    <button class="card-modal-close" onclick="closeOverheadModal()" title="Close">&times;</button>
+                </div>
+                <div class="card-modal-body">
+                    <p class="ov-style-lead">Pick a style under <b>Overhead tokens</b>; it applies to the whole project.
+                       In these sketches, dashed lines fold and solid lines cut. The three attached styles print with
+                       the standees, so <b>Standees</b> must be ticked.</p>
+                    <div class="ov-style-grid">
+                        <section class="ov-style-card">
+                            <h3>Attached triangles</h3>
+                            <p class="ov-style-tag">Default. Fastest to cut.</p>
+                            <svg class="ov-diagram" viewBox="-10 0 222 148" role="img" aria-label="Strip with a triangle above the glue tab and each panel"><rect class="ovd-tab" x="20" y="100" width="26" height="42"/><rect class="ovd-panel" x="46" y="100" width="50" height="42"/><rect class="ovd-panel" x="96" y="100" width="50" height="42"/><rect class="ovd-panel" x="146" y="100" width="50" height="42"/><text x="33.0" y="124">GLUE</text><path class="ovd-shape" d="M46 100L71.0 56.7L96 100"/><path class="ovd-fold" d="M46 100H96"/><path class="ovd-shape" d="M96 100L121.0 56.7L146 100"/><path class="ovd-fold" d="M96 100H146"/><path class="ovd-shape" d="M146 100L171.0 56.7L196 100"/><path class="ovd-fold" d="M146 100H196"/><path class="ovd-plain" d="M20 100L33.0 77.5L46 100"/><path class="ovd-fold" d="M20 100H46"/></svg>
+                            <p>A picture triangle on each of the three panels and a plain one on the GLUE tab. Glue the pawn, fold in the plain triangle first, then the others one at a time, gluing each down. The last one folded shows.</p>
+                        </section>
+                        <section class="ov-style-card">
+                            <h3>Attached flat circle</h3>
+                            <p class="ov-style-tag">Round top with side flaps.</p>
+                            <svg class="ov-diagram" viewBox="-10 0 222 148" role="img" aria-label="Strip with a flat-bottomed circle above the first panel"><rect class="ovd-tab" x="20" y="100" width="26" height="42"/><rect class="ovd-panel" x="46" y="100" width="50" height="42"/><rect class="ovd-panel" x="96" y="100" width="50" height="42"/><rect class="ovd-panel" x="146" y="100" width="50" height="42"/><text x="33.0" y="124">GLUE</text><path class="ovd-shape" d="M46 100A28.9 28.9 0 1 1 96 100"/><path class="ovd-fold" d="M46 100L71.0 56.7L96 100"/><path class="ovd-fold" d="M46 100H96"/></svg>
+                            <p>A circle with a flat bottom, joined to the first panel. Glue the pawn, fold the circle over the top, then fold its two round flaps down over the sides.</p>
+                        </section>
+                        <section class="ov-style-card">
+                            <h3>Attached circle on stem</h3>
+                            <p class="ov-style-tag">Whole circle, joined at the GLUE tab.</p>
+                            <svg class="ov-diagram" viewBox="-10 0 222 148" role="img" aria-label="Strip with a circle on a short stem above the glue tab"><rect class="ovd-tab" x="20" y="100" width="26" height="42"/><rect class="ovd-panel" x="46" y="100" width="50" height="42"/><rect class="ovd-panel" x="96" y="100" width="50" height="42"/><rect class="ovd-panel" x="146" y="100" width="50" height="42"/><text x="33.0" y="124">GLUE</text><path class="ovd-plain" d="M20 100V85.5L40 78.4V100"/><circle class="ovd-shape" cx="21" cy="56.7" r="28.9"/><path class="ovd-fold" d="M20 100H40"/><path class="ovd-fold" d="M20 85.6H40"/><text x="49" y="99">1</text><text x="49" y="87.6">2</text></svg>
+                            <p>Glue the pawn with the stem sticking up at the back. Fold 1 bends the stem outwards until level; fold 2 brings the circle back over it, picture up, centred on the pawn. A dab of glue between stem and circle holds it flat.</p>
+                        </section>
+                        <section class="ov-style-card">
+                            <h3>Separate token</h3>
+                            <p class="ov-style-tag">For pawns already printed.</p>
+                            <svg class="ov-diagram" viewBox="-10 0 222 148" role="img" aria-label="Plain strip with a separate round token, spine and foot"><rect class="ovd-tab" x="20" y="100" width="26" height="42"/><rect class="ovd-panel" x="46" y="100" width="50" height="42"/><rect class="ovd-panel" x="96" y="100" width="50" height="42"/><rect class="ovd-panel" x="146" y="100" width="50" height="42"/><text x="33.0" y="124">GLUE</text><path class="ovd-plain" d="M142 48V78H128L150 96L172 78H158V48"/><circle class="ovd-shape" cx="150" cy="34" r="28.9"/><path class="ovd-fold" d="M150 5.1L175.0 48.4H125.0Z"/><path class="ovd-fold" d="M142 58H158"/><path class="ovd-fold" d="M142 68H158"/><path class="ovd-fold" d="M142 78H158"/></svg>
+                            <p>A round token on its own sheet, so nothing needs reprinting. Optionally with a spine and foot that lift the pawn with it; this takes the most cutting. Size, Spine & foot and drag-to-adjust belong to this style.</p>
+                        </section>
+                    </div>
                 </div>
             </div>
         </div>
@@ -4048,8 +4104,8 @@
                         : state.ovStyle === 'stem'
                         ? '<summary>How the circle on a stem goes together</summary><ol>' +
                           '<li>Cut out the strip, stem and circle as one piece. Don\u2019t cut along the dashed lines across the stem.</li>' +
-                          '<li>Fold and glue the pawn as usual.</li>' +
-                          '<li>Fold <b>1</b>: bend the stem outwards, away from the pawn, until it is level.</li>' +
+                          '<li>Fold and glue the pawn as usual, with the stem sticking up from the glue tab at the back.</li>' +
+                          '<li>Fold <b>1</b>: bend the stem outwards, over the top of the back panel, until it is level.</li>' +
                           '<li>Fold <b>2</b>: fold the circle back over the stem, picture side up. It now sits centred on the top of the pawn; a dab of glue between stem and circle holds it flat.</li></ol>'
                         : '<summary>How the attached triangles go together</summary><ol>' +
                           '<li>Cut out the strip and all four triangles as one piece. Don\u2019t cut along the dashed lines where they join.</li>' +
@@ -4401,7 +4457,7 @@
         // glue tab). The part of the circle beyond the hinge is left off; the
         // other two round flaps fold down over the sides.
         //
-        // 'stem': the same circle, whole, on a short stem above the first panel.
+        // 'stem': the same circle, whole, on a short stem above the glue tab.
         // The stem folds outwards at the strip's edge and the circle folds back
         // over it, picture up. Both the stem and the distance from the pawn's
         // side to the middle of its top are B / (2 sqrt 3), so the circle's
@@ -4416,8 +4472,9 @@
         function overheadStemPx(B) { return B / (2 * Math.sqrt(3)); }
 
         // Returns a taller canvas holding the strip with its flaps above it. The
-        // strip keeps its width: the circle overhangs its panel by less than the
-        // narrowest glue tab at every pawn size the app accepts.
+        // flat circle overhangs its panel by less than the narrowest glue tab at
+        // every pawn size the app accepts; the circle on a stem reaches past the
+        // left of a narrow tab, so the canvas is widened to hold it.
         function attachOverheadFlaps(strip, pawn) {
             const B = (pawn.pawnWidth || state.pawnWidth) * OV_DPI;
             const tabW = strip.width - 3 * B;
@@ -4426,15 +4483,17 @@
             const flapH = { circle: 1.5 * r, stem: overheadStemPx(B) + D, triangles: B * Math.sqrt(3) / 2 }[style];
             const top = Math.ceil(flapH) + ATTACH_PAD;
 
+            const pad = style === 'stem' ? Math.max(0, Math.ceil(r - (tabW - B / 2)) + 4) : 0;
+
             const canvas = document.createElement('canvas');
-            canvas.width = strip.width; canvas.height = strip.height + top;
-            canvas.style.width = strip.style.width;
+            canvas.width = strip.width + pad; canvas.height = strip.height + top;
+            canvas.style.width = pad ? (canvas.width / OV_DPI) + 'in' : strip.style.width;
             canvas.style.height = (parseFloat(strip.style.height) + top / OV_DPI) + 'in';
             const ctx = canvas.getContext('2d');
-            ctx.drawImage(strip, 0, top);
+            ctx.drawImage(strip, pad, top);
 
             if (style === 'circle') paintCircleFlap(ctx, pawn, tabW + B / 2, top, D);
-            else if (style === 'stem') paintStemCircle(ctx, pawn, tabW + B / 2, top, B, D);
+            else if (style === 'stem') paintStemCircle(ctx, pawn, pad, tabW, top, B, D);
             else {
                 for (let i = 0; i < 3; i++) paintTriangleFlap(ctx, pawn, tabW + i * B, top, B);
                 paintTabFlap(ctx, tabW, top, Math.min(tabW, B));
@@ -4483,29 +4542,45 @@
             ctx.restore();
         }
 
-        // cx: middle of the panel; y: the strip's top edge; B: base width; D: circle diameter.
-        function paintStemCircle(ctx, pawn, cx, y, B, D) {
-            const PI = Math.PI, r = D / 2, len = overheadStemPx(B), half = STEM_W * B / 2;
-            const cy = y - len - r;             // the circle's rim starts at the second fold
-            const gap = Math.asin(half / r);    // where the stem meets the rim
-            const join = cy + r * Math.cos(gap);
-            const rim = () => { ctx.beginPath(); ctx.arc(cx, cy, r, PI / 2 + gap, PI * 5 / 2 - gap); };
+        // x0: the glue tab's left edge; y: the strip's top edge; B: base width;
+        // D: circle diameter. The tab is glued in behind the back panel, against
+        // its corner with the first panel, so the middle of the back side lies
+        // B / 2 to the left of the tab's fold (off the tab when the tab is
+        // narrow). The circle is centred there; the stem stays on the tab.
+        function paintStemCircle(ctx, pawn, x0, tabW, y, B, D) {
+            const PI = Math.PI, r = D / 2, len = overheadStemPx(B);
+            const cx = x0 + tabW - B / 2, cy = y - len - r;   // the rim is lowest at the second fold
+            const w = Math.min(STEM_W * B, tabW);
+            const mid = clampNum(cx, x0 + w / 2, x0 + tabW - w / 2);
+            const xl = mid - w / 2, xr = mid + w / 2;
+            // Where each side of the stem meets the rim.
+            const al = Math.acos((xl - cx) / r), ar = Math.acos((xr - cx) / r);
+            const yl = cy + r * Math.sin(al), yr = cy + r * Math.sin(ar);
+            const rim = () => { ctx.beginPath(); ctx.arc(cx, cy, r, al, ar + PI * 2); };
 
-            // Stem: plain paper tinted with the pawn's colour, hidden once folded.
+            // Stem: plain paper tinted with the pawn's colour.
+            const stemPath = () => {
+                ctx.beginPath(); ctx.moveTo(xl, y); ctx.lineTo(xl, yl);
+                ctx.lineTo(xr, yr); ctx.lineTo(xr, y); ctx.closePath();
+            };
             ctx.save();
-            ctx.fillStyle = pawn.ovBg || '#ffffff'; ctx.fillRect(cx - half, join, 2 * half, y - join);
-            ctx.globalAlpha = 0.14; ctx.fillStyle = pawn.borderColor;
-            ctx.fillRect(cx - half, join, 2 * half, y - join);
+            ctx.fillStyle = pawn.ovBg || '#ffffff'; stemPath(); ctx.fill();
+            ctx.globalAlpha = 0.14; ctx.fillStyle = pawn.borderColor; ctx.fill();
             ctx.restore();
 
+            // Printed upside down on the sheet: folded over from the back, that
+            // puts the top of the picture towards the back of the pawn, so it
+            // reads upright from the front.
+            ctx.save();
+            ctx.translate(cx, cy); ctx.rotate(PI); ctx.translate(-cx, -cy);
             ctx.save();
             ctx.beginPath(); ctx.arc(cx, cy, r, 0, PI * 2);
             ctx.fillStyle = pawn.ovBg || '#ffffff'; ctx.fill();
             ctx.clip();
             paintOverheadArt(ctx, pawn, cx, cy, D, D);
             ctx.restore();
-
             paintOverheadLabels(ctx, pawn, cx, cy, r);
+            ctx.restore();
 
             ctx.save();
             ctx.setLineDash([]);
@@ -4513,20 +4588,20 @@
             ctx.beginPath(); ctx.arc(cx, cy, r - 5, 0, PI * 2); ctx.stroke();
             ctx.restore();
 
-            // Fold 1 at the strip's edge, fold 2 where the stem reaches the circle.
-            paintHinge(ctx, cx - half, cx + half, y);
-            paintHinge(ctx, cx - half, cx + half, y - len);
+            // Fold 1 at the tab's top edge, fold 2 where the stem reaches the circle.
+            paintHinge(ctx, xl, xr, y);
+            paintHinge(ctx, xl, xr, y - len);
 
             // One cut line: up one side of the stem, round the circle, down the other.
             ctx.save();
             ctx.setLineDash([]); ctx.strokeStyle = '#222'; ctx.lineWidth = 2.5;
-            ctx.beginPath(); ctx.moveTo(cx - half, y); ctx.lineTo(cx - half, join); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(xl, y); ctx.lineTo(xl, yl); ctx.stroke();
             rim(); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(cx + half, join); ctx.lineTo(cx + half, y); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(xr, yr); ctx.lineTo(xr, y); ctx.stroke();
             // Numbers beside the folds, in the order they are made.
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 18px sans-serif';
             [y - 15, y - len].forEach((ty, i) => {
-                const tx = cx + half + 20;
+                const tx = xr + 20;
                 ctx.beginPath(); ctx.arc(tx, ty, 13, 0, PI * 2);
                 ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
                 ctx.fillStyle = '#222'; ctx.fillText(String(i + 1), tx, ty + 1);
@@ -6213,6 +6288,9 @@
             setOverlay('privacy-modal', false);
         }
 
+        function openOverheadModal()  { setOverlay('overhead-modal', true); }
+        function closeOverheadModal() { setOverlay('overhead-modal', false); }
+
         function openAboutModal()  { setOverlay('about-modal', true); }
         function closeAboutModal() { setOverlay('about-modal', false); }
 
@@ -6387,6 +6465,8 @@
             if (e.key !== 'Escape') return;
             const install = document.getElementById('install-modal');
             if (install && install.style.display === 'flex') { closeInstallHelp(); return; }
+            const styles = document.getElementById('overhead-modal');
+            if (styles && styles.style.display === 'flex') { closeOverheadModal(); return; }
             const about = document.getElementById('about-modal');
             if (about && about.style.display === 'flex') { closeAboutModal(); return; }
             const privacy = document.getElementById('privacy-modal');

@@ -48,8 +48,10 @@ footer. The choice applies to the whole project and is saved with it.
 | --- | --- | --- |
 | **Attached triangles** (default) | A triangle above each of the three panels, plus a small plain one above the glue tab. | New pawns, with straight cuts only. |
 | **Attached flat circle** | A circle with a flat bottom above the first panel (next to the glue tab). | A round top with two flaps folded down the sides. |
-| **Attached circle on stem** | A whole circle on a short stem above the first panel. | A flat round top centred on the pawn. |
+| **Attached circle on stem** | A whole circle on a short stem above the glue tab. | A flat round top centred on the pawn. |
 | **Separate token** | A round token on its own sheet, with an optional spine & foot. | Adding overheads to pawns you have already printed. |
+
+**What do these styles look like?**, under the style choice, sketches all four.
 
 Projects saved before styles existed open as **Separate token** if overheads were
 switched on, and as **Attached triangles** otherwise.
@@ -62,11 +64,14 @@ switched on, and as **Attached triangles** otherwise.
   hinged along one side of its fold triangle. Glue the pawn, fold the circle over the
   top, then fold the two round flaps down. **Fold lines** hides the dashes on those two
   flaps; the hinge stays marked.
-- **Circle on stem:** the same size circle, kept whole. Glue the pawn, fold **1**
-  bends the stem outwards until level, then fold **2** brings the circle back over the
+- **Circle on stem:** the same size circle, kept whole, joined at the glue tab. Glue
+  the pawn with the stem sticking up at the back; fold **1** bends the stem outwards
+  over the back panel until level, then fold **2** brings the circle back over the
   stem, picture side up. The stem is as long as the distance from the pawn's side to the
-  middle of its top (base width / 2&radic;3), so the circle lands centred. A dab of
-  glue between stem and circle holds it flat.
+  middle of its top (base width / 2&radic;3), so the circle lands centred. Its picture
+  prints upside down on the sheet so it reads upright from the front. Where the tab is
+  narrow the circle reaches past its left edge, making the printed piece wider. A dab
+  of glue between stem and circle holds it flat.
 - **Triangles:** each is the size of the pawn's top and shows the picture, with the name
   and number along its base. Glue the pawn, fold in the small plain triangle first, then
   the others one at a time, gluing each onto what is under it. The one folded last shows.
