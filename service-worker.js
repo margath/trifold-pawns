@@ -9,15 +9,14 @@
  *
  * Bump CACHE_VERSION on every deploy; the activate handler evicts old caches.
  */
-const CACHE_VERSION = 'trifold-v2026.11.30.02';
+const CACHE_VERSION = 'trifold-v2026.11.30.04';
 const SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon-64.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/icon-512-maskable.png',
+  './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './icons/favicon-64.png'
 ];
@@ -51,13 +50,31 @@ self.addEventListener('install', event => {
   );
 });
 
+// Lookups only ever consult this build's cache, so the beta's cache (same
+// origin) can never answer a request.
+function cachedResponse(request) {
+  return caches.open(CACHE_VERSION).then(c => c.match(request));
+}
+
+// Deletes one of this app's old caches. Early beta builds used the same
+// 'trifold-v' names, so a cache holding only /beta/ files is left alone.
+function dropOldCache(name) {
+  const betaPath = new URL('beta/', self.registration.scope).pathname;
+  return caches.open(name)
+    .then(cache => cache.keys())
+    .then(reqs => {
+      const betaOnly = reqs.length > 0 && reqs.every(r => new URL(r.url).pathname.startsWith(betaPath));
+      return betaOnly ? false : caches.delete(name);
+    });
+}
+
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
         // Only this app's own 'trifold-v' caches: the beta app shares the origin.
         keys.filter(k => k.startsWith('trifold-v') && k !== CACHE_VERSION)
-          .map(k => caches.delete(k))
+          .map(dropOldCache)
       ))
       .then(() => self.clients.claim())
   );
@@ -78,13 +95,13 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE_VERSION).then(c => c.put(request, copy));
           return response;
         })
-        .catch(() => caches.match(request).then(r => r || caches.match('./index.html')))
+        .catch(() => cachedResponse(request).then(r => r || cachedResponse('./index.html')))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then(cached => {
+    cachedResponse(request).then(cached => {
       const network = fetch(request)
         .then(response => {
           if (response && response.status === 200 && response.type === 'basic') {

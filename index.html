@@ -547,6 +547,18 @@
 
         .restore-note { font-size: 10px; color: #999; text-align: center; margin-top: 2px; }
         .restore-note.warn { color: #e6a23c; }
+        .team-names-btn { width: 100%; margin: 2px 0 6px; }
+        .tracker-table td.name-col.team-stripe {
+            border-left: 7px solid var(--team, #888);
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .tracker-table .team-tag { font-size: 10px; font-weight: normal; color: #555; margin-top: 2px; }
+        .tracker-table tbody.pawn-group.team-start .pawn-stat-row td { border-top: 2px solid #444 !important; }
+        .teams-row { display: grid; grid-template-columns: 26px 1fr 56px 56px; gap: 8px; align-items: center; margin-bottom: 8px; }
+        .teams-row .team-dot { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1px #777; }
+        .teams-row .team-n { font-size: 11px; color: #999; text-align: right; }
+        .teams-row .team-move { display: flex; gap: 4px; }
+        .teams-row .team-move button { padding: 2px 8px; }
         #previous-data-controls { display: grid; gap: 6px; margin-top: 6px; }
         #previous-data-controls button { width: 100%; }
         #previous-data-controls .previous-clear { color: #ffb3a8; }
@@ -1346,6 +1358,11 @@
                         <input type="checkbox" id="toggle-table" onchange="toggleTable(event)">
                         GM summary sheet
                     </label>
+                    <label class="check-row sub-check" title="Group pawns on the GM sheet by team (their Border/X colour), with a colour stripe and the team's name">
+                        <input type="checkbox" id="toggle-team-order" checked onchange="toggleTeamOrder(event)">
+                        order by team
+                    </label>
+                    <button class="secondary team-names-btn" onclick="openTeamsModal()" title="Name your teams and choose their order on the GM sheet">Teams&hellip;</button>
                     <label class="check-row" title="The action cards attached to your pawns">
                         <input type="checkbox" id="toggle-cards" onchange="toggleCards(event)">
                         Power cards
@@ -1559,12 +1576,30 @@
                 </div>
             </div>
         </div>
+        <div class="card-modal" id="teams-modal">
+            <div class="card-modal-panel">
+                <div class="card-modal-header">
+                    <h2>Teams</h2>
+                    <button class="card-modal-close" onclick="closeTeamsModal()" title="Close">&times;</button>
+                </div>
+                <p class="card-modal-hint">A team is a Border/X colour. Name each team, and use the arrows to set the order they appear in on the GM sheet.</p>
+                <div class="card-modal-body" id="teams-modal-body"></div>
+                <div class="import-foot">
+                    <span class="import-count" id="teams-modal-count"></span>
+                    <button class="primary" onclick="closeTeamsModal()">Done</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
         const state = {
             pawns: [], pawnWidth: 1.0, pawnHeight: 1.5,
             showTable: false,
+            // Teams are the pawns' Border/X colours. state.teams is the ordered list
+            // of { color, name }; its order is the order pawns appear on the GM
+            // sheet when orderByTeam is on.
+            teams: [], orderByTeam: true,
             // Project-wide master switch for the round overhead tokens. Each
             // pawn also has its own opt-out, so this is "show tokens at all".
             showOverhead: false,
@@ -1861,7 +1896,12 @@
         // ---- Teams ----------------------------------------------------------------
         // A team is simply a Border/X colour. Every distinct colour in use is a
         // team, so once any pawn has a colour it can be picked again from the swatches.
-        function normHex(c) { return String(c || '#000000').slice(0, 7).toLowerCase(); }
+        // Always '#rrggbb'. Colours come from files too, and end up in style
+        // attributes, so anything else becomes black instead of passing through.
+        function normHex(c) {
+            const m = /^#[0-9a-f]{6}/i.exec(String(c || ''));
+            return m ? m[0].toLowerCase() : '#000000';
+        }
 
         // Counting scans every pawn, and each picker on screen asks for the list,
         // so it is worked out once per burst of redraws (cleared at the end of the
@@ -1877,6 +1917,46 @@
             teamsMemo = Array.from(map, ([color, count]) => ({ color, count }));
             queueMicrotask(() => { teamsMemo = null; });
             return teamsMemo;
+        }
+
+        // Brings state.teams in line with the colours in use: any colour not yet
+        // listed joins the end, in the order the pawns appear. Entries for colours
+        // no pawn has any more are kept (their name survives a recolour) but are
+        // not shown or sorted by.
+        function syncTeams() {
+            teamsMemo = null;
+            teamList().forEach(t => {
+                if (!state.teams.some(x => x.color === t.color)) state.teams.push({ color: t.color, name: '' });
+            });
+        }
+        function teamName(color) {
+            const t = state.teams.find(x => x.color === normHex(color));
+            return t ? t.name : '';
+        }
+        // The teams that currently have pawns, in sheet order.
+        function activeTeams() {
+            syncTeams();
+            const counts = new Map(teamList().map(t => [t.color, t.count]));
+            return state.teams.filter(t => counts.has(t.color)).map(t => ({ ...t, count: counts.get(t.color) }));
+        }
+        // Stable: pawns keep their existing order within a team.
+        function sortByTeam(list) {
+            if (!state.orderByTeam) return list;
+            syncTeams();
+            const rank = new Map(state.teams.map((t, i) => [t.color, i]));
+            return list.slice().sort((a, b) => rank.get(normHex(a.borderColor)) - rank.get(normHex(b.borderColor)));
+        }
+        // Teams from a file: only well-formed colours, short plain names, no repeats.
+        function cleanTeams(raw) {
+            const out = [], seen = new Set();
+            (Array.isArray(raw) ? raw : []).forEach(t => {
+                if (!t || typeof t !== 'object' || typeof t.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(t.color)) return;
+                const color = t.color.toLowerCase();
+                if (seen.has(color)) return;
+                seen.add(color);
+                out.push({ color, name: (typeof t.name === 'string' ? t.name : '').replace(/[\u0000-\u001f]/g, '').slice(0, 40) });
+            });
+            return out;
         }
 
         // Swatches for every team plus a custom colour box. getColor() says which
@@ -1901,7 +1981,7 @@
                     const b = document.createElement('button'); b.type = 'button';
                     b.className = 'team-swatch' + (t.color === cur ? ' selected' : '');
                     b.style.background = t.color;
-                    b.title = 'Team ' + t.color.toUpperCase() + ' (' + t.count + ' pawn' + (t.count === 1 ? '' : 's') + ')';
+                    b.title = (teamName(t.color) || 'Team ' + t.color.toUpperCase()) + ' (' + t.count + ' pawn' + (t.count === 1 ? '' : 's') + ')';
                     const n = document.createElement('span'); n.className = 'team-count'; n.innerText = t.count; b.appendChild(n);
                     b.onclick = () => {
                         if (opts.compact && !open) { open = true; draw(); return; }
@@ -2015,7 +2095,9 @@
                 refreshTeamPickers();
                 renderAll();
             });
-            teamBar.appendChild(tLab); teamBar.appendChild(tAll);
+            const tNames = document.createElement('button'); tNames.className = 'secondary'; tNames.innerText = 'Name teams\u2026';
+            tNames.onclick = openTeamsModal;
+            teamBar.appendChild(tLab); teamBar.appendChild(tAll); teamBar.appendChild(tNames);
             body.appendChild(teamBar);
             teamPickers = [tAll];
 
@@ -2070,6 +2152,56 @@
         function refreshAfterRename() {
             clearTimeout(renameTimer);
             renameTimer = setTimeout(() => renderAll(), 250);
+        }
+
+        // ---- Teams dialog ----------------------------------------------------------
+        function openTeamsModal() {
+            renderTeamsModal();
+            document.getElementById('teams-modal').style.display = 'flex';
+        }
+        function closeTeamsModal() {
+            document.getElementById('teams-modal').style.display = 'none';
+            if (typeof refreshTeamPickers === 'function') refreshTeamPickers();
+            renderTable();
+            scheduleAutosave();
+        }
+        function moveTeam(color, dir) {
+            const active = activeTeams().map(t => t.color);
+            const i = active.indexOf(color), j = i + dir;
+            if (i < 0 || j < 0 || j >= active.length) return;
+            // Swap with the neighbouring *shown* team, wherever the hidden ones sit.
+            const a = state.teams.findIndex(t => t.color === active[i]);
+            const b = state.teams.findIndex(t => t.color === active[j]);
+            [state.teams[a], state.teams[b]] = [state.teams[b], state.teams[a]];
+            renderTeamsModal();
+            renderTable();
+            scheduleAutosave();
+        }
+        function renderTeamsModal() {
+            const body = document.getElementById('teams-modal-body');
+            body.innerHTML = '';
+            const teams = activeTeams();
+            teams.forEach((t, i) => {
+                const row = document.createElement('div'); row.className = 'teams-row';
+                const dot = document.createElement('span'); dot.className = 'team-dot'; dot.style.background = t.color;
+                const name = document.createElement('input'); name.type = 'text'; name.maxLength = 40;
+                name.placeholder = 'Team ' + t.color.toUpperCase(); name.value = t.name;
+                name.oninput = () => {
+                    const entry = state.teams.find(x => x.color === t.color);
+                    if (entry) entry.name = name.value;
+                    renderTable(); scheduleAutosave();
+                };
+                const n = document.createElement('span'); n.className = 'team-n'; n.innerText = t.count + (t.count === 1 ? ' pawn' : ' pawns');
+                const mv = document.createElement('span'); mv.className = 'team-move';
+                const up = document.createElement('button'); up.className = 'secondary'; up.innerHTML = '&uarr;'; up.title = 'Earlier on the sheet';
+                up.disabled = i === 0; up.onclick = () => moveTeam(t.color, -1);
+                const dn = document.createElement('button'); dn.className = 'secondary'; dn.innerHTML = '&darr;'; dn.title = 'Later on the sheet';
+                dn.disabled = i === teams.length - 1; dn.onclick = () => moveTeam(t.color, 1);
+                mv.appendChild(up); mv.appendChild(dn);
+                row.appendChild(dot); row.appendChild(name); row.appendChild(n); row.appendChild(mv);
+                body.appendChild(row);
+            });
+            document.getElementById('teams-modal-count').innerText = teams.length + (teams.length === 1 ? ' team' : ' teams');
         }
 
         function closeImportModal() {
@@ -2375,6 +2507,7 @@
 
         function updatePawnColor(index, field, value, includeAlpha=false) {
             teamsMemo = null;   // team swatches are built from these colours
+            if (field === 'borderColor' && state.showTable) setTimeout(renderTable, 0);
             if (includeAlpha) {
                 let currentAlpha = state.pawns[index][field].slice(7) || 'EE';
                 state.pawns[index][field] = value + currentAlpha;
@@ -2391,6 +2524,10 @@
             else renderSinglePawn(index);
         }
 
+        // Pawn sizes outside this range aren't offered anywhere in the app, and a
+        // huge one would make drawPawnCanvas allocate an enormous canvas.
+        const PAWN_W_RANGE = [0.5, 3], PAWN_H_RANGE = [0.5, 4];
+        const cleanDim = (v, fallback, [lo, hi]) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : fallback; };
         function updateGlobalSize() {
             const size = document.getElementById('size-select').value;
             let w = 1.0, h = 1.5;
@@ -2416,6 +2553,11 @@
             state.showTable = e.target.checked;
             renderTable();
         }
+        function toggleTeamOrder(e) {
+            state.orderByTeam = e.target.checked;
+            renderTable();
+            scheduleAutosave();
+        }
 
         function getExportFilename(extension) {
             if (state.pawns.length === 0) return `Pawns_Project${extension}`;
@@ -2433,6 +2575,8 @@
                 version: 2,
                 pawnWidth: state.pawnWidth, pawnHeight: state.pawnHeight,
                 showTable: state.showTable, showCards: state.showCards,
+                orderByTeam: state.orderByTeam !== false,
+                teams: (syncTeams(), state.teams.filter(t => t.name || state.pawns.some(p => normHex(p.borderColor) === t.color))),
                 showOverhead: !!state.showOverhead,
                 showSpine: state.showSpine !== false,
                 printStandees: state.printStandees !== false,
@@ -2524,8 +2668,8 @@
                 isDark: p.isDark !== undefined ? p.isDark : calculateDarkness(img),
                 isFlipped: p.isFlipped || false, showBorder: p.showBorder || false, borderStyle: p.borderStyle === 'dashed' ? 'dashed' : 'solid',
                 scale: p.scale || 1.0, rotation: p.rotation || 0, offsetX: p.offsetX || 0, offsetY: p.offsetY || 0,
-                pawnWidth: p.pawnWidth || defaults.pawnWidth, pawnHeight: p.pawnHeight || defaults.pawnHeight,
-                trackerScale: p.trackerScale || 1,
+                pawnWidth: cleanDim(p.pawnWidth, defaults.pawnWidth, PAWN_W_RANGE), pawnHeight: cleanDim(p.pawnHeight, defaults.pawnHeight, PAWN_H_RANGE),
+                trackerScale: cleanTrackerScale(p.trackerScale),
                 hpMode: p.hpMode || 'standard',
                 // Absent means "saved before this existed", which should get the
                 // new default rather than silently opting out.
@@ -2686,14 +2830,15 @@
 
         // Throws for a file that isn't a project. The check runs before anything is
         // changed, so a bad file leaves the sheet exactly as it was.
-        async function _loadProjectFromJSON(projectData) {
+        // beforeCommit, if given, runs after the slow work and may throw to cancel.
+        async function _loadProjectFromJSON(projectData, beforeCommit) {
             const problem = projectFileError(projectData);
             if (problem) throw new Error(problem);
 
             // Stage: everything slow (image loading) happens first, against local
             // variables. Nothing on screen or in `state` changes until it all worked.
-            const pawnWidth = projectData.pawnWidth || 1.0;
-            const pawnHeight = projectData.pawnHeight || 1.5;
+            const pawnWidth = cleanDim(projectData.pawnWidth, 1.0, PAWN_W_RANGE);
+            const pawnHeight = cleanDim(projectData.pawnHeight, 1.5, PAWN_H_RANGE);
             // Cards load first so attachment validation has a library to check
             // against. Malformed entries are skipped rather than fatal.
             const cards = [];
@@ -2705,11 +2850,17 @@
             const knownCardIds = new Set(cards.map(c => c.id));
             const pawns = await hydrateAll(projectData.pawns, knownCardIds, null, { pawnWidth, pawnHeight });
 
+            if (beforeCommit) await beforeCommit();
+
             // Commit: synchronous, so it can't interleave with anything.
             state.pawnWidth = pawnWidth;
             state.pawnHeight = pawnHeight;
             state.showTable = projectData.showTable || false;
             state.showCards = projectData.showCards || false;
+            state.orderByTeam = projectData.orderByTeam !== false;
+            state.teams = cleanTeams(projectData.teams);
+            const teamOrderToggle = document.getElementById('toggle-team-order');
+            if (teamOrderToggle) teamOrderToggle.checked = state.orderByTeam;
             state.showOverhead = !!projectData.showOverhead;
             // Absent in files from before the spine existed, which should get it.
             state.showSpine = projectData.showSpine !== false;
@@ -2748,7 +2899,7 @@
         // cards are silently reused; genuinely different ones sharing an id are
         // re-issued a fresh id, and that file's attachments are redirected to it,
         // so neither project's cards are corrupted by the merge.
-        async function _addProjectFromJSON(projectData) {
+        async function _addProjectFromJSON(projectData, beforeCommit) {
             const problem = projectFileError(projectData);
             if (problem) {
                 alert(problem);
@@ -2783,12 +2934,20 @@
             const knownCardIds = new Set(state.actionCards.map(c => c.id).concat(newCards.map(c => c.id)));
             const hydrated = await hydrateAll(projectData.pawns, knownCardIds, idMap, state);
 
+            if (beforeCommit) await beforeCommit();
+
             // Commit synchronously.
             newCards.forEach(c => state.actionCards.push(c));
             // Cards are checked again against the library as it is now.
             hydrated.forEach(pw => {
                 pw.actions = pw.actions.filter(a => getActionCard(a.cardId));
                 state.pawns.push(pw);
+            });
+            // Names carry over for teams that had none here; new colours join the end.
+            cleanTeams(projectData.teams).forEach(t => {
+                const mine = state.teams.find(x => x.color === t.color);
+                if (!mine) state.teams.push(t);
+                else if (!mine.name && t.name) mine.name = t.name;
             });
             const added = hydrated.length;
             renderAll();
@@ -3085,7 +3244,8 @@
                 `<table:table table:style-name="PTbl"><table:table-column table:style-name="PCol${r.length}" table:number-columns-repeated="${r.length}"/><table:table-row>` +
                 r.map(cv => `<table:table-cell office:value-type="string" table:style-name="PCell"><text:p text:style-name="PCenter">${frame(cv)}</text:p></table:table-cell>`).join('') +
                 `</table:table-row></table:table><text:p text:style-name="PGap"/>`).join('');
-            const colStyles = [1, 2, 3, 4, 5, 6, 7, 8].map(n =>
+            const colCounts = [...new Set([1, 2, 3, 4, 5, 6, 7, 8, ...exportRows(parts.standees).concat(exportRows(parts.tokens)).map(r => r.length)])].filter(n => n > 0);
+            const colStyles = colCounts.map(n =>
                 `<style:style style:name="PCol${n}" style:family="table-column"><style:table-column-properties style:column-width="${+(usableIn / n).toFixed(3)}in"/></style:style>`).join('');
             let xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
             <office:document xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.2" xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" office:mimetype="application/vnd.oasis.opendocument.text">
@@ -3274,6 +3434,23 @@
 
         // Combines the pawn's number and name into one compact cell, e.g. "#1
         // Adult Red Dragon" - saves a whole column versus separate Name/# cells.
+        // How a pawn's name cell shows its team on the GM sheet: a colour stripe,
+        // the team's name if it has one, and a heavier rule where the team changes.
+        // The colour is always a validated #rrggbb, never raw file text.
+        function teamCellParts(pawn, prevColor) {
+            const none = { color: null, cls: '', style: '', tag: '', start: false };
+            if (!state.orderByTeam) return none;
+            const color = normHex(pawn.borderColor);
+            const name = teamName(color);
+            return {
+                color,
+                cls: ' team-stripe',
+                style: ` style="--team:${color}"`,
+                tag: name ? `<div class="team-tag">${esc(name)}</div>` : '',
+                start: prevColor !== null && prevColor !== color
+            };
+        }
+
         function buildComboNameNumberCell(pawn) {
             const name = esc(pawn.name || '-');
             const num = (pawn.number || '').toString().trim();
@@ -3341,13 +3518,13 @@
             let html = `<div class="sheet-head"><h2>Encounter Stat Tracker</h2>` +
                        brandBlockHtml(52, 'brand-sheet') + `</div>`;
 
-            const genericPawns = state.pawns.filter(p => (p.system || 'Generic') === 'Generic');
+            const genericPawns = sortByTeam(state.pawns.filter(p => (p.system || 'Generic') === 'Generic'));
             if (genericPawns.length > 0) html += renderGenericTrackerTable(genericPawns);
 
             // Data-driven: one section per system that has pawns, in SYSTEMS order.
             SYSTEMS.forEach(sysName => {
                 if (sysName === 'Generic') return;
-                const list = state.pawns.filter(p => p.system === sysName);
+                const list = sortByTeam(state.pawns.filter(p => p.system === sysName));
                 if (list.length === 0) return;
                 const cfg = SYSTEM_TRACKER_CONFIGS[sysName];
                 if (!cfg) return;
@@ -3362,9 +3539,16 @@
             renderCardsPage();
         }
 
+        // Hard ceiling on boxes drawn for one value, so an imported or mistyped
+        // "99999999" can't make the page build millions of elements.
+        const TRACKER_BOX_CAP = 100;
+        const cleanTrackerScale = v => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 1 ? Math.min(n, 1000) : 1; };
+        const overflowTag = n => `<span class="res-overflow">+${n}</span>`;
         function renderScaledBoxes(num, scale) {
             if (isNaN(num) || num <= 0) return '';
-            const numBoxes = Math.ceil(num / scale);
+            scale = cleanTrackerScale(scale);
+            const fullBoxes = Math.ceil(num / scale);
+            const numBoxes = Math.min(fullBoxes, TRACKER_BOX_CAP);
             let boxes = '<div class="track-box-container">';
             for (let i = 0; i < numBoxes; i++) {
                 if (i % 5 === 0) {
@@ -3375,6 +3559,7 @@
                 boxes += `<span class="track-box">${innerText}</span>`;
             }
             if (numBoxes > 0) boxes += '</div>';
+            if (fullBoxes > numBoxes) boxes += overflowTag(fullBoxes - numBoxes);
             boxes += '</div>';
             return boxes;
         }
@@ -3398,10 +3583,12 @@
             if (activeTraits.length) html += `<th style="width:20%">Traits</th>`;
             html += `</tr></thead>`;
 
+            let prevTeam = null;
             pawnList.forEach(p => {
                 ensurePawnShape(p);
-                html += `<tbody class="pawn-group">`;
-                html += `<tr class="pawn-stat-row"><td class="name-col">${buildComboNameNumberCell(p)}</td>`;
+                const tm = teamCellParts(p, prevTeam); prevTeam = tm.color;
+                html += `<tbody class="pawn-group${tm.start ? ' team-start' : ''}">`;
+                html += `<tr class="pawn-stat-row"><td class="name-col${tm.cls}"${tm.style}>${buildComboNameNumberCell(p)}${tm.tag}</td>`;
 
                 activeStatKeys.forEach(k => {
                     const raw = p.stats[k] || '';
@@ -4833,9 +5020,12 @@
                 { count: d.ones,  value: 1,  cls: 'hp-box-1'  }
             ];
             let html = '<div class="track-box-container adaptive-hp">';
-            let any = false;
+            let any = false, drawn = 0, skipped = 0;
             tiers.forEach(t => {
-                for (let i = 0; i < t.count; i++) {
+                const room = Math.max(0, TRACKER_BOX_CAP - drawn);
+                const n = Math.min(t.count, room);
+                skipped += t.count - n; drawn += n;
+                for (let i = 0; i < n; i++) {
                     if (i % 5 === 0) {
                         if (i > 0) html += '</div>';
                         html += '<div class="track-box-group">';
@@ -4843,8 +5033,9 @@
                     html += `<span class="track-box ${t.cls}">${t.value}</span>`;
                     any = true;
                 }
-                if (t.count > 0) html += '</div>';
+                if (n > 0) html += '</div>';
             });
+            if (skipped) html += overflowTag(skipped);
             html += '</div>';
             return any ? html : '';
         }
@@ -5173,10 +5364,12 @@
                        buildSectionHeadRowHtml(cfg.heading, totalCols) +
                        `<tr>${buildTrackerHeaderRow(activeCols)}</tr></thead>`;
 
+            let prevTeam = null;
             pawnList.forEach(p => {
                 ensurePawnShape(p);
-                html += `<tbody class="pawn-group">`;
-                html += `<tr class="pawn-stat-row"><td class="name-col">${buildComboNameNumberCell(p)}</td>`;
+                const tm = teamCellParts(p, prevTeam); prevTeam = tm.color;
+                html += `<tbody class="pawn-group${tm.start ? ' team-start' : ''}">`;
+                html += `<tr class="pawn-stat-row"><td class="name-col${tm.cls}"${tm.style}>${buildComboNameNumberCell(p)}${tm.tag}</td>`;
                 activeCols.forEach(col => {
                     const isTraits = col.header === 'Traits';
                     html += `<td class="dnd-stack-cell${isTraits ? ' traits-cell' : ''}">`;
@@ -6013,10 +6206,138 @@
         // Restore previous data button. Opening the app never touches those
         // slots; old ones are pruned after 30 days or beyond the newest eight.
         // Nothing is written until the project differs from the starter project.
+        // The main app and beta/ share an origin, so each keeps its own database:
+        // neither offers (or deletes) the other's copies.
         const AUTOSAVE_DB = 'trifold-autosave', AUTOSAVE_STORE = 'projects';
         const AUTOSAVE_KEEP = 8, AUTOSAVE_MAX_AGE = 30 * 24 * 3600 * 1000;
         const newSlotId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
         const autosaveKey = 'tab:' + newSlotId();
+
+        // Which tabs are open right now. Each tab holds a Web Lock named after its
+        // slot for as long as it lives (the browser frees it when the tab closes
+        // or crashes), so "previous" copies are exactly those with no live lock.
+        const TAB_LOCK_PREFIX = 'trifold-tab:';
+        let holdsTabLock = false;           // recorded in each copy this tab writes
+        if (navigator.locks && navigator.locks.request) {
+            navigator.locks.request(TAB_LOCK_PREFIX + autosaveKey.slice(4), () => {
+                holdsTabLock = true;
+                return new Promise(() => {});
+            }).catch(() => {});
+        }
+        async function liveTabKeys() {
+            if (!(navigator.locks && navigator.locks.query)) return null;
+            try {
+                const { held = [] } = await navigator.locks.query();
+                return new Set(held.map(l => l.name).filter(n => n && n.startsWith(TAB_LOCK_PREFIX)).map(n => 'tab:' + n.slice(TAB_LOCK_PREFIX.length)));
+            } catch (err) { return null; }
+        }
+        // Who a saved copy belongs to. `live` is liveTabKeys().
+        //   own     - this tab's slot
+        //   ownUndo - the copy this tab kept before a restore
+        //   live    - another open tab holds its lock (its slot or its undo copy)
+        //   closed  - written under a lock that has been released, or an undo copy
+        //             from a version that didn't record which tab made it
+        //   unknown - can't tell: no Web Locks here, or written without one (an
+        //             older version of the app, which may still be open)
+        function copyOwner(slot, live) {
+            const key = String(slot.key);
+            if (key === autosaveKey) return 'own';
+            let tab = key;
+            if (!key.startsWith('tab:')) {
+                const parts = key.split(':');          // undo:<tab id>:<id>
+                if (parts.length < 3) return 'closed';
+                tab = 'tab:' + parts[1];
+                if (tab === autosaveKey) return 'ownUndo';
+            }
+            if (live && live.has(tab)) return 'live';
+            return live && slot.locked ? 'closed' : 'unknown';
+        }
+        const newUndoKey = () => 'undo:' + autosaveKey.slice(4) + ':' + newSlotId();
+
+        const CLEAR_SIGNAL_NAME = 'trifold-autosave-cleared';
+
+        // "Delete everything" also leaves a mark. A write checks it in its own
+        // transaction, so one that was prepared before the deletion can't put a copy
+        // back, whether or not the signal below has arrived yet. The mark is kept in
+        // the store and in localStorage: an older version's "Clear previous data"
+        // removes every key in the store but never touches the localStorage one.
+        // A mark is '<time of deletion>:<id>'.
+        const CLEARED_MARK = 'meta:cleared';
+        const CLEARED_MARK_LS = CLEAR_SIGNAL_NAME + '-mark';
+        let knownClearMark = { db: '', ls: '' };
+        let lastActivityAt = 0;             // latest event or render that asked for a save
+        function localClearMark() {
+            try { return localStorage.getItem(CLEARED_MARK_LS) || ''; } catch (err) { return ''; }
+        }
+        async function readClearMark() {
+            const db = (await idbTx('readonly', st => st.get(CLEARED_MARK))) || '';
+            return { db, ls: localClearMark() };
+        }
+        // The marks in `now` that record a deletion `then` didn't know about. A mark
+        // that has merely disappeared is not a new deletion.
+        function newClearMarks(then, now) {
+            return ['db', 'ls'].filter(k => now[k] && now[k] !== then[k]).map(k => now[k]);
+        }
+        // Another tab has deleted every saved copy: cancel what was queued, and don't
+        // write the deleted copy back. If this tab has been used since the deletion,
+        // anything that differs from that copy is new work and is saved.
+        function noteDeletion(mark) {
+            const fresh = newClearMarks(knownClearMark, mark);
+            if (!fresh.length) return;
+            knownClearMark = mark;
+            const usedSince = lastActivityAt > Math.max(...fresh.map(m => parseInt(m, 10) || 0));
+            autosaveGen++;
+            clearTimeout(autosaveTimer); autosaveTimer = null;
+            if (!usedSince) autosaveSuppress = state.pawns.length ? makeSnapshot().json : null;
+            else if (lastSavedJson) autosaveSuppress = lastSavedJson;
+            lastSavedJson = null;
+            previousSnapshot = null;
+            updateRestoreButton();
+            if (usedSince) scheduleAutosave();
+        }
+        // Stores a copy only if nothing has been deleted since `mark` was read.
+        async function putUnlessCleared(key, snap, mark) {
+            let written = false;
+            await idbTx('readwrite', st => {
+                const req = st.get(CLEARED_MARK);
+                req.onsuccess = () => {
+                    const now = { db: req.result || '', ls: localClearMark() };
+                    if (!newClearMarks(mark, now).length) { st.put(snap, key); written = true; }
+                };
+                return req;
+            });
+            return written;
+        }
+
+        // "Delete everything" has to reach tabs that are already holding a queued
+        // write, or they would put their copy straight back.
+        const CLEAR_SIGNAL = CLEAR_SIGNAL_NAME;
+        let clearChannel = null;
+        try { if (window.BroadcastChannel) clearChannel = new BroadcastChannel(CLEAR_SIGNAL); } catch (err) { clearChannel = null; }
+        function announceCleared(mark) {
+            try {
+                if (clearChannel) clearChannel.postMessage({ from: autosaveKey, mark });
+                else localStorage.setItem(CLEAR_SIGNAL, mark);
+            } catch (err) { /* best effort */ }
+        }
+        // The signal from a version that leaves no mark: drop anything queued, remove
+        // this tab's own slot (after any write already in flight), and keep quiet
+        // until the project changes again.
+        function onClearedByOlderVersion() {
+            autosaveGen++;
+            clearTimeout(autosaveTimer); autosaveTimer = null;
+            lastSavedJson = null;
+            autosaveSuppress = state.pawns.length ? makeSnapshot().json : null;
+            previousSnapshot = null;
+            queueWrite(() => idbTx('readwrite', st => { st.delete(autosaveKey); })).catch(err => autosaveFailed(err));
+            updateRestoreButton();
+        }
+        function onClearSignal(mark) {
+            if (typeof mark === 'string' && mark.includes(':')) noteDeletion({ db: mark, ls: mark });
+            else onClearedByOlderVersion();
+        }
+        if (clearChannel) clearChannel.onmessage = e => { if (e.data && e.data.from !== autosaveKey) onClearSignal(e.data.mark); };
+        window.addEventListener('storage', e => { if (e.key === CLEAR_SIGNAL && e.newValue) onClearSignal(e.newValue); });
 
         let autosaveTimer = null;
         let autosaveStarted = false;        // set once start-up has read the saved slots
@@ -6060,18 +6381,22 @@
                 });
             } finally { db.close(); }
         }
+        // Only records holding a project are slots. The deletion mark (a plain
+        // string under 'meta:cleared') has no `json`, so it is filtered out here and
+        // is never pruned, offered or restored. Working as intended.
         async function readSlots() {
             const [keys, vals] = await idbTx('readonly', st => [st.getAllKeys(), st.getAll()]);
             return keys.map((key, i) => ({ key, ...vals[i] })).filter(v => v && typeof v.json === 'string');
         }
 
         function makeSnapshot() {
-            return { savedAt: Date.now(), pawnCount: state.pawns.length, json: JSON.stringify(buildProjectData()) };
+            return { savedAt: Date.now(), pawnCount: state.pawns.length, json: JSON.stringify(buildProjectData()), locked: holdsTabLock };
         }
 
         // A burst of changes costs one save: the timer starts at the first change
         // and is not pushed back by later ones, so constant editing can't starve it.
         function scheduleAutosave() {
+            lastActivityAt = Date.now();
             if (!autosaveStarted || autosaveTimer) return;
             autosaveTimer = setTimeout(runAutosave, 1500);
         }
@@ -6087,7 +6412,10 @@
                 if (state.pawns.length === 0) return;
                 const snap = makeSnapshot();
                 if (snap.json === autosaveBaseline || snap.json === lastSavedJson || snap.json === autosaveSuppress) return;
-                await idbTx('readwrite', st => st.put(snap, autosaveKey));
+                if (!await putUnlessCleared(autosaveKey, snap, knownClearMark)) {
+                    noteDeletion(await readClearMark());
+                    return;
+                }
                 lastSavedJson = snap.json; autosaveSuppress = null;
                 if (autosaveError) { autosaveError = ''; updateRestoreButton(); }
             }).catch(err => autosaveFailed(err));
@@ -6114,21 +6442,34 @@
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') runAutosave(); });
         window.addEventListener('pagehide', runAutosave);
 
-        function pickCandidate(slots, onScreenJson) {
-            return slots
-                .filter(sl => sl.key !== autosaveKey && sl.json !== onScreenJson)
-                .sort((x, y) => y.savedAt - x.savedAt)[0] || null;
+        // The newest copy worth offering, never one another open tab is known to be
+        // writing. It remembers the deletion mark it was read under.
+        // Copies of 'unknown' ownership are offered on purpose (working as intended):
+        // where ownership can't be checked, hiding them would stop recovery after a
+        // crash or a closed tab, and restoring one deletes nothing.
+        function pickCandidate(slots, onScreenJson, live, mark) {
+            const best = slots
+                .filter(sl => !['own', 'live'].includes(copyOwner(sl, live)) && sl.json !== onScreenJson)
+                .sort((x, y) => y.savedAt - x.savedAt)[0];
+            return best ? { ...best, clearMark: mark } : null;
         }
 
         async function initAutosave() {
             autosaveBaseline = JSON.stringify(buildProjectData());
             try {
+                knownClearMark = await readClearMark();
                 const slots = await readSlots();
-                // Housekeeping only ever removes old slots, never this page's.
-                const others = slots.filter(sl => sl.key !== autosaveKey).sort((x, y) => y.savedAt - x.savedAt);
-                const drop = others.filter((sl, i) => i >= AUTOSAVE_KEEP || Date.now() - sl.savedAt > AUTOSAVE_MAX_AGE).map(sl => sl.key);
+                // Housekeeping only removes old copies. One of unknown ownership may
+                // belong to an open tab, so only the age limit applies to it.
+                const live = await liveTabKeys();
+                const newest = slots.slice().sort((x, y) => y.savedAt - x.savedAt);
+                const expired = sl => Date.now() - sl.savedAt > AUTOSAVE_MAX_AGE;
+                const drop = newest.filter(sl => copyOwner(sl, live) === 'closed')
+                    .filter((sl, i) => i >= AUTOSAVE_KEEP || expired(sl))
+                    .concat(newest.filter(sl => copyOwner(sl, live) === 'unknown' && expired(sl)))
+                    .map(sl => sl.key);
                 if (drop.length) await queueWrite(() => idbTx('readwrite', st => { drop.forEach(k => st.delete(k)); }));
-                previousSnapshot = pickCandidate(slots.filter(sl => !drop.includes(sl.key)), autosaveBaseline);
+                previousSnapshot = pickCandidate(slots.filter(sl => !drop.includes(sl.key)), autosaveBaseline, live, knownClearMark);
                 // Best effort: ask the browser not to evict this under storage pressure.
                 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
             } catch (err) {
@@ -6172,13 +6513,22 @@
         // undo copy and replacing it. The page is locked for the duration.
         async function withPreviousData(work) {
             if (!previousSnapshot || restoring) return;
+            const { json, clearMark } = previousSnapshot;
+            // Throws if the saved copies have been deleted since this one was read.
+            const stillSaved = async () => {
+                const now = await readClearMark();
+                if (!newClearMarks(clearMark, now).length) return;
+                noteDeletion(now);
+                previousSnapshot = null;
+                throw new Error('The saved copies were deleted, so nothing was changed.');
+            };
             let data;
-            try { data = JSON.parse(previousSnapshot.json); }
+            try { data = JSON.parse(json); }
             catch (err) { alert('The saved copy could not be read.'); return; }
             restoring = true; updateRestoreButton();
             autosaveHold++; importBusyBegin();
             try {
-                await runImport(() => work(data));
+                await runImport(() => work(data, stillSaved, clearMark));
             } catch (err) {
                 console.warn('[autosave] previous data failed', err);
                 alert((err && err.message) || 'Could not use the saved copy.');
@@ -6192,14 +6542,18 @@
         // of its own, so a restore that wasn't wanted is undone by pressing the
         // button again (that slot is then the newest copy on offer).
         function restorePreviousData() {
-            return withPreviousData(async (data) => {
+            return withPreviousData(async (data, stillSaved, mark) => {
                 // Keep the current project first; if that can't be written the
                 // restore is abandoned rather than risking the work on screen.
                 const undo = makeSnapshot();
-                await queueWrite(() => idbTx('readwrite', st => st.put(undo, 'undo:' + newSlotId())));
-                await _loadProjectFromJSON(data);
+                if (!await queueWrite(() => putUnlessCleared(newUndoKey(), undo, mark))) {
+                    previousSnapshot = null;
+                    throw new Error('The saved copies were deleted, so nothing was changed.');
+                }
+                await _loadProjectFromJSON(data, stillSaved);
                 lastSavedJson = null; autosaveSuppress = null;
-                previousSnapshot = pickCandidate(await readSlots(), JSON.stringify(buildProjectData()));
+                const latestMark = await readClearMark();
+                previousSnapshot = pickCandidate(await readSlots(), JSON.stringify(buildProjectData()), await liveTabKeys(), latestMark);
                 showToast('Restored your saved copy.');
             });
         }
@@ -6207,23 +6561,32 @@
         // Adds the saved copy's pawns to what is on screen. Nothing is replaced, so
         // there is nothing to undo; the saved copy stays on offer.
         function appendPreviousData() {
-            return withPreviousData(async (data) => { await _addProjectFromJSON(data); });
+            return withPreviousData(async (data, stillSaved) => { await _addProjectFromJSON(data, stillSaved); });
         }
 
         // Deletes the copies left by earlier sessions (and undo copies), but not
         // this session's own autosave, in a single transaction.
         async function clearPreviousData() {
             if (!previousSnapshot || restoring) return;
-            if (!confirm('Delete the previous data saved in this browser? The project on screen and this session’s autosave are not affected.')) return;
             try {
-                await queueWrite(() => idbTx('readwrite', st => {
-                    const req = st.openKeyCursor();
-                    req.onsuccess = () => {
-                        const c = req.result;
-                        if (c) { if (c.key !== autosaveKey) st.delete(c.key); c.continue(); }
-                    };
-                    return req;
-                }));
+                const before = await liveTabKeys();
+                const unsure = (await readSlots()).some(sl => copyOwner(sl, before) === 'unknown');
+                const effect = unsure
+                    ? 'The project on screen and this session’s autosave are not affected. Some copies may belong to other open tabs (this can’t be checked), and they will be deleted too.'
+                    : 'The project on screen, this session’s autosave and any other open tabs are not affected.';
+                if (!confirm('Delete the previous data saved in this browser? ' + effect)) return;
+                await queueWrite(async () => {
+                    // Copies first, then locks: a tab that appears in between has
+                    // nothing in the list, and every listed writer's lock is checked.
+                    const slots = await readSlots();
+                    const live = await liveTabKeys();
+                    // Without a warning above, only copies known to be closed go.
+                    const doomed = slots.filter(sl => {
+                        const owner = copyOwner(sl, live);
+                        return owner === 'closed' || owner === 'ownUndo' || (unsure && owner === 'unknown');
+                    });
+                    await idbTx('readwrite', st => { doomed.forEach(sl => st.delete(sl.key)); });
+                });
             } catch (err) {
                 console.warn('[autosave] clear previous failed', err);
                 alert('Could not delete the previous data: ' + ((err && err.message) || err));
@@ -6238,11 +6601,14 @@
         // already queued is cancelled or finishes first, and the project that was
         // on screen is not written back until it changes again.
         async function clearSavedData() {
-            if (!confirm('Delete the copies of your project that this browser has saved? Files you saved to your computer are not affected.')) return;
+            if (!confirm('Delete the copies of your project that this browser has saved, including those of other open tabs? Files you saved to your computer are not affected.')) return;
             autosaveGen++;
             clearTimeout(autosaveTimer); autosaveTimer = null;
+            const mark = Date.now() + ':' + newSlotId();
             try {
-                await queueWrite(() => idbTx('readwrite', st => st.clear()));
+                try { localStorage.setItem(CLEARED_MARK_LS, mark); } catch (err) { /* the store still gets it */ }
+                await queueWrite(() => idbTx('readwrite', st => { st.clear(); st.put(mark, CLEARED_MARK); }));
+                knownClearMark = { db: mark, ls: mark };
             } catch (err) {
                 console.warn('[autosave] delete failed', err);
                 alert('Could not delete the saved copies: ' + ((err && err.message) || err));
@@ -6251,8 +6617,10 @@
             }
             previousSnapshot = null; lastSavedJson = null;
             autosaveSuppress = state.pawns.length ? makeSnapshot().json : null;
+            announceCleared(mark);
             updateRestoreButton();
-            showToast('Saved copies deleted from this browser.');
+            // Said every time: an older version can't be detected reliably.
+            showToast('Saved copies deleted from this browser. If an older version of this app is open in another tab, close or reload it, or it may save a copy again.', 12000);
         }
 
         function showToast(message, ms) {
