@@ -12,15 +12,14 @@
 // The beta app shares an origin with the main app, so it keeps to its own
 // 'trifold-beta-' cache names and never touches (or is touched by) the main app's.
 const CACHE_PREFIX = 'trifold-beta-';
-const CACHE_VERSION = CACHE_PREFIX + 'v2026.11.30.02';
+const CACHE_VERSION = CACHE_PREFIX + 'v2026.11.30.04';
 const SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon-64.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/icon-512-maskable.png',
+  './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './icons/favicon-64.png'
 ];
