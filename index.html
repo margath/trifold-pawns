@@ -1438,7 +1438,7 @@
                         <p>There is no sign-in and no advertising, and the app itself has no analytics
                            script and sets no cookies. Its browser storage is the saved copy of your
                            project described above, a couple of small settings (paper size, last game
-                           system), and its own offline files. Clearing site data for
+                           system), and any offline files it has stored. Clearing site data for
                            this site removes all of it. Cloudflare, which hosts the site, may add its
                            own traffic measurement; see Hosting below.</p>
                         <p>The button below deletes only the saved copies of your project. The
@@ -1451,16 +1451,16 @@
                         <h3>✅ No third-party requests of its own</h3>
                         <p>The app's own code loads no external scripts, fonts, or images — everything is
                            embedded in the file itself. The only things it asks the server for are its
-                           own starter project and its own files for offline use. The one exception
+                           own starter project and, where offline support is available, its own files. The one exception
                            is the measurement script Cloudflare may add when it serves the page (see
                            Hosting below).</p>
                     </section>
 
                     <section class="privacy-item">
                         <h3>✅ Offline copies stay local</h3>
-                        <p>When your browser supports it, visiting the page stores copies of
-                           its own files on your device, whether or not you install it, so it works without a
-                           connection. Clearing site data for this site removes them.</p>
+                        <p>On a secure web address (https or localhost), in a browser that supports it, visiting
+                           the page stores copies of its own files on your device, whether or not you install it, so it
+                           works without a connection. Opening the page from a file stores no such copies. Clearing site data for this site removes them.</p>
                     </section>
 
                     <section class="privacy-item privacy-item-caveat">
@@ -5699,7 +5699,8 @@
             if (!el) return;
             if (location.protocol === 'file:') {
                 el.className = 'cf-off';
-                el.textContent = '✅ Opened from a file on your device, so no web host or Cloudflare script is involved.';
+                const local = '✅ Opened from a file on your device, so no web host or Cloudflare script is involved.';
+                if (el.textContent !== local) el.textContent = local;
                 return;
             }
             const r = findCfAnalytics();
