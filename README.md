@@ -44,6 +44,9 @@ then Name/Number, stats, traits, Action Cards, appearance, and image position.
   shows as a swatch (with a pawn count) in the pawn editor and in the **Names, numbers &
   system** dialog, so a colour that any pawn already has can be picked again exactly.
   The dialog has **Team for all** to set every row at once, and a **+** colour box to start a new team.
+- **Team names and order:** the **Teams...** dialog names each team and sets the order they
+  appear in on the GM summary sheet. With **order by team** on, pawns are grouped by team within
+  each system table, with a colour stripe and the team's name. Saved with the project.
 - **Borders:** **Solid**, **Dashed** or **None**, per pawn (editor) or for all pawns / per row (dialog).
   Saved with the project; older files load as solid.
 - **Phones and tablets:** under 900px wide the sheets scale to fit the screen (print and exports are
