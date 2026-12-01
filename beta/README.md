@@ -172,7 +172,7 @@ browser's own Ctrl/Cmd+P, which gives the same result).
   screen.
 - **Paper:** Letter, Legal, Tabloid (11 x 17 in), A4 or A3, in portrait or landscape.
   The on-screen sheet changes shape to match, so the preview wraps the way the printout
-  will. Margins are 0.5 in. Your choice is remembered in this browser and saved in the
+  will. Margins are 0.25 in. Your choice is remembered in this browser and saved in the
   project file; opening an older project file leaves your current choice alone.
 - The **Word (.doc)** and **OpenDoc (.odt)** exports contain the two image sheets
   (standees, then tokens on their own page) and follow the **Standees**, **Overhead

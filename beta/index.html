@@ -119,7 +119,7 @@
             width: var(--paper-w, 8.5in);
             min-height: var(--paper-h, 11in);
             box-shadow: 0 4px 20px rgba(0,0,0,0.6);
-            padding: 0.5in;
+            padding: var(--page-margin, 0.25in);
             box-sizing: border-box;
         }
 
@@ -3105,6 +3105,9 @@
             });
         }
 
+        // One margin for the on-screen sheet, the printout and both exports.
+        const PAGE_MARGIN_IN = 0.25;
+
         // Pushes the chosen paper into the printer's @page rule and into the
         // on-screen sheets, so the preview wraps exactly as the printout will.
         function applyPaper() {
@@ -3118,9 +3121,10 @@
             }
             // --paper-w/--paper-h size the on-screen preview sheet only. In print the
             // .page rule (@media print) switches to width:100%/height:auto, so a
-            // sheet fills the printable area inside these 0.5in margins instead of
+            // sheet fills the printable area inside the page margins instead of
             // being wider than it.
-            style.textContent = `@page { size: ${d.wCss} ${d.hCss}; margin: 0.5in; }`;
+            style.textContent = `@page { size: ${d.wCss} ${d.hCss}; margin: ${PAGE_MARGIN_IN}in; }`;
+            document.documentElement.style.setProperty('--page-margin', PAGE_MARGIN_IN + 'in');
             document.documentElement.style.setProperty('--paper-w', d.wCss);
             document.documentElement.style.setProperty('--paper-h', d.hCss);
             const sizeSel = document.getElementById('paper-size');
@@ -3285,7 +3289,7 @@
         // Greedy rows: as many pieces per row as fit the printable width
         // (0.25in minimum between pieces), the same way the printed page wraps.
         function exportRows(canvases) {
-            const usable = paperDims().wIn - 1;          // 0.5in margins each side
+            const usable = paperDims().wIn - 2 * PAGE_MARGIN_IN;
             const rows = []; let row = [], used = 0;
             canvases.forEach(cv => {
                 const w = parseFloat(cv.style.width);
@@ -3309,7 +3313,7 @@
             let htmlContent = `
                 <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
                 <head><meta charset="utf-8"><title>Pawns Export</title>
-                <style>@page { margin: 0.5in; size: ${wIn}in ${hIn}in; } @page Section1 { size: ${wIn}in ${hIn}in; mso-page-orientation: ${state.orientation}; margin: 0.5in; } div.Section1 { page: Section1; } body { margin: 0; padding: 0; font-family: Arial, sans-serif; } img { display: inline-block; }</style>
+                <style>@page { margin: ${PAGE_MARGIN_IN}in; size: ${wIn}in ${hIn}in; } @page Section1 { size: ${wIn}in ${hIn}in; mso-page-orientation: ${state.orientation}; margin: ${PAGE_MARGIN_IN}in; } div.Section1 { page: Section1; } body { margin: 0; padding: 0; font-family: Arial, sans-serif; } img { display: inline-block; }</style>
                 </head><body><div class="Section1">
             `;
             // Each row is a table of equal-width cells with the piece centred in each,
@@ -3336,7 +3340,7 @@
             const d = paperDims();
             const frame = (cv) => `<draw:frame text:anchor-type="as-char" svg:width="${cv.style.width}" svg:height="${cv.style.height}"><draw:image><office:binary-data>${cv.toDataURL('image/png').split(',')[1]}</office:binary-data></draw:image></draw:frame>`;
             // Rows of equal-width cells, each piece centred in its cell: centred on the page and spread evenly.
-            const usableIn = +(d.wIn - 1).toFixed(3);
+            const usableIn = +(d.wIn - 2 * PAGE_MARGIN_IN).toFixed(3);
             const rowsXml = (list) => exportRows(list).map(r =>
                 `<table:table table:style-name="PTbl"><table:table-column table:style-name="PCol${r.length}" table:number-columns-repeated="${r.length}"/><table:table-row>` +
                 r.map(cv => `<table:table-cell office:value-type="string" table:style-name="PCell"><text:p text:style-name="PCenter">${frame(cv)}</text:p></table:table-cell>`).join('') +
@@ -3347,7 +3351,7 @@
             let xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
             <office:document xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.2" xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" office:mimetype="application/vnd.oasis.opendocument.text">
               <office:automatic-styles>
-                <style:page-layout style:name="pm1"><style:page-layout-properties fo:page-width="${+d.wIn.toFixed(3)}in" fo:page-height="${+d.hIn.toFixed(3)}in" style:print-orientation="${state.orientation}" fo:margin-top="0.5in" fo:margin-bottom="0.5in" fo:margin-left="0.5in" fo:margin-right="0.5in"/></style:page-layout>
+                <style:page-layout style:name="pm1"><style:page-layout-properties fo:page-width="${+d.wIn.toFixed(3)}in" fo:page-height="${+d.hIn.toFixed(3)}in" style:print-orientation="${state.orientation}" fo:margin-top="${PAGE_MARGIN_IN}in" fo:margin-bottom="${PAGE_MARGIN_IN}in" fo:margin-left="${PAGE_MARGIN_IN}in" fo:margin-right="${PAGE_MARGIN_IN}in"/></style:page-layout>
                 <style:style style:name="PBreak" style:family="paragraph"><style:paragraph-properties fo:break-before="page"/></style:style>
                 <style:style style:name="PCenter" style:family="paragraph"><style:paragraph-properties fo:text-align="center"/></style:style>
                 <style:style style:name="PGap" style:family="paragraph"><style:paragraph-properties fo:margin-top="0in" fo:margin-bottom="0.15in"/></style:style>

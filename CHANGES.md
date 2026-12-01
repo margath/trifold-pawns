@@ -1,6 +1,9 @@
 # Change log: Tri-Fold Pawn Maker beta (overhead tokens)
 
-Based on `beta/` of github.com/margath/trifold-pawns. Files changed: `index.html`, `README.md`, `service-worker.js` (cache version bumped to `trifold-v2026.11.30.09`).
+Based on `beta/` of github.com/margath/trifold-pawns. Files changed: `index.html`, `README.md`, `service-worker.js` (cache version bumped to `trifold-v2026.11.30.10`).
+
+## Changed
+- Page margins are 0.25" (previously 0.5") on the on-screen sheets, in print and in the Word and OpenDoc exports.
 
 ## Added
 
