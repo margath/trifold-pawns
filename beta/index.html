@@ -554,7 +554,21 @@
         }
         .tracker-table .team-tag { font-size: 10px; font-weight: normal; color: #555; margin-top: 2px; }
         .tracker-table tbody.pawn-group.team-start .pawn-stat-row td { border-top: 2px solid #444 !important; }
-        .teams-row { display: grid; grid-template-columns: 26px 1fr 56px 56px; gap: 8px; align-items: center; margin-bottom: 8px; }
+        .teams-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 56px 56px 210px; gap: 8px; align-items: center; margin-bottom: 8px; }
+        .teams-row .team-overhead, .ov-pawn-style select {
+            box-sizing: border-box; width: 100%; padding: 5px 7px; font-size: 12px;
+            background: #1e1e1e; color: #fff; border: 1px solid #555; border-radius: 4px;
+        }
+        .teams-row .team-overhead:disabled { opacity: 0.45; }
+        @media (max-width: 700px) {
+            .teams-row { grid-template-columns: 26px minmax(0, 1fr) 56px 56px; }
+            .teams-row .team-overhead { grid-column: 2 / -1; }
+        }
+        .ov-pawn-style { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+        .ov-pawn-style select { flex: 1; }
+        #overhead-reset-modal .card-modal-panel { max-width: 540px; }
+        #overhead-reset-modal p { margin: 0; font-size: 13px; color: #ddd; line-height: 1.55; }
+        #overhead-reset-modal .import-foot { justify-content: flex-end; flex-wrap: wrap; }
         .teams-row .team-dot { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1px #777; }
         .teams-row .team-n { font-size: 11px; color: #999; text-align: right; }
         .teams-row .team-move { display: flex; gap: 4px; }
@@ -1249,7 +1263,8 @@
             .credits-footer button, .credits-footer select { min-height: 40px; }
             .edit-drawer input[type=text], .edit-drawer input[type=number],
             .edit-drawer select, .edit-drawer textarea,
-            .import-row input, .import-row select { font-size: 16px; }
+            .import-row input, .import-row select,
+            .teams-row .team-overhead, .ov-pawn-style select { font-size: 16px; }
             .edit-drawer input[type=color], .team-picker input[type=color] { min-width: 36px; min-height: 32px; }
             .team-swatch { width: 30px; height: 30px; min-width: 30px; }
         }
@@ -1365,7 +1380,7 @@
                         <input type="checkbox" id="toggle-overhead" onchange="toggleOverhead(event)">
                         Overhead tokens
                     </label>
-                    <label class="check-row sub-check" id="overhead-style-row" title="Attached styles: printed as part of the standee strip, so they need Standees ticked. Separate token: a round token on its own sheet, for pawns you have already printed.">
+                    <label class="check-row sub-check" id="overhead-style-row" title="The project style, used by every pawn without its own. Attached styles: printed as part of the standee strip, so they need Standees ticked. Separate token: a round token on its own sheet, for pawns you have already printed.">
                         style
                         <select id="overhead-style" onchange="setOverheadStyle(event)">
                             <option value="triangles">Attached triangles</option>
@@ -1580,7 +1595,7 @@
                     <button class="card-modal-close" onclick="closeOverheadModal()" title="Close">&times;</button>
                 </div>
                 <div class="card-modal-body">
-                    <p class="ov-style-lead">Pick a style under <b>Overhead tokens</b>; it applies to the whole project.
+                    <p class="ov-style-lead">Pick the project style under <b>Overhead tokens</b>. A pawn can have its own in its editor, or set one for a whole team under <b>Teams</b>.
                        In these sketches, dashed lines fold and solid lines cut. The attached styles print with
                        the standees, so <b>Standees</b> must be ticked.</p>
                     <div class="ov-style-grid">
@@ -1621,6 +1636,20 @@
         </div>
 
         <!-- Global Action Card library. Hidden by default and never printed. -->
+        <div class="card-modal" id="overhead-reset-modal">
+            <div class="card-modal-panel" role="dialog" aria-modal="true" aria-labelledby="overhead-reset-title">
+                <div class="card-modal-header">
+                    <h2 id="overhead-reset-title">Reset pawn styles?</h2>
+                    <button class="card-modal-close" onclick="finishOverheadReset('cancel')" title="Cancel">&times;</button>
+                </div>
+                <div class="card-modal-body"><p id="overhead-reset-text"></p></div>
+                <div class="import-foot">
+                    <button class="secondary" onclick="finishOverheadReset('cancel')">Cancel</button>
+                    <button class="secondary" id="overhead-reset-keep" onclick="finishOverheadReset('keep')">Keep their styles</button>
+                    <button class="primary" onclick="finishOverheadReset('reset')">Reset all pawns</button>
+                </div>
+            </div>
+        </div>
         <div class="card-modal" id="card-modal">
             <div class="card-modal-panel">
                 <div class="card-modal-header">
@@ -1656,7 +1685,7 @@
                     <h2>Teams</h2>
                     <button class="card-modal-close" onclick="closeTeamsModal()" title="Close">&times;</button>
                 </div>
-                <p class="card-modal-hint">A team is a Border/X colour. Name each team, and use the arrows to set the order they appear in on the GM sheet.</p>
+                <p class="card-modal-hint">A team is a Border/X colour. Name each team, use the arrows to set the order they appear in on the GM sheet, and pick an overhead style to set it for every pawn in the team.</p>
                 <div class="card-modal-body" id="teams-modal-body"></div>
                 <div class="import-foot">
                     <span class="import-count" id="teams-modal-count"></span>
@@ -1820,7 +1849,11 @@
         ];
         const OVERHEAD_STYLES = ['triangles', 'pyramid', 'circle', 'stem', 'separate'];
         function cleanOverheadStyle(v, fallback = 'triangles') { return OVERHEAD_STYLES.includes(v) ? v : fallback; }
-        // A pawn may carry its own style in saved data (the sample pawns do);
+        const OVERHEAD_STYLE_NAMES = {
+            triangles: 'Attached triangles', pyramid: 'Attached pyramid', circle: 'Attached flat circle',
+            stem: 'Attached circle on stem', separate: 'Separate token'
+        };
+        // A pawn may have a style of its own (editor drawer or Teams dialog);
         // without one it follows the project style chosen in the footer.
         function pawnOverheadStyle(pawn) { return cleanOverheadStyle(pawn && pawn.ovStyle, state.ovStyle); }
         // True when the overhead is part of the standee strip rather than a piece of its own.
@@ -2285,9 +2318,27 @@
                 const dn = document.createElement('button'); dn.className = 'secondary'; dn.innerHTML = '&darr;'; dn.title = 'Later on the sheet';
                 dn.disabled = i === teams.length - 1; dn.onclick = () => moveTeam(t.color, 1);
                 mv.appendChild(up); mv.appendChild(dn);
+                const ov = document.createElement('select'); ov.className = 'team-overhead';
+                ov.setAttribute('aria-label', 'Overhead style for every pawn in this team');
+                const current = teamOverheadValue(t.color);
+                const leading = [['off', 'No overhead']];
+                if (current === 'mixed') leading.unshift(['mixed', 'Mixed']);
+                fillOverheadStyleSelect(ov, leading);
+                ov.value = current;
+                if (current === 'mixed') ov.options[0].disabled = true;
+                ov.disabled = !state.showOverhead;
+                ov.title = state.showOverhead ? 'Sets the overhead for every pawn in this team'
+                    : 'Turn on Overhead tokens in the footer first';
+                ov.onchange = (e) => { setTeamOverhead(t.color, e.target.value); renderTeamsModal(); };
                 row.appendChild(dot); row.appendChild(name); row.appendChild(n); row.appendChild(mv);
+                row.appendChild(ov);
                 body.appendChild(row);
             });
+            if (teams.length && !state.showOverhead) {
+                const off = document.createElement('p'); off.className = 'ov-hint';
+                off.innerText = 'To set overhead styles by team, turn on Overhead tokens in the footer.';
+                body.appendChild(off);
+            }
             document.getElementById('teams-modal-count').innerText = teams.length + (teams.length === 1 ? ' team' : ' teams');
         }
 
@@ -3252,12 +3303,74 @@
             if (styleRow) styleRow.classList.toggle('is-off', !state.showOverhead);
         }
 
+        let pendingOvStyle = null;
+
+        // Changing the project style asks first if any pawn has a different style
+        // of its own, since those would otherwise not change.
         function setOverheadStyle(e) {
-            state.ovStyle = cleanOverheadStyle(e.target.value);
-            // Choosing a project style applies it to every pawn.
-            state.pawns.forEach(p => delete p.ovStyle);
+            const style = cleanOverheadStyle(e.target.value);
+            const own = state.pawns.filter(p => p.ovStyle && p.ovStyle !== style).length;
+            if (!own) { applyProjectOverheadStyle(style, false); return; }
+            pendingOvStyle = style;
+            const name = OVERHEAD_STYLE_NAMES[style];
+            document.getElementById('overhead-reset-text').innerText =
+                (own === 1 ? '1 pawn has a different style of its own' : own + ' pawns have a different style of their own') +
+                '. Reset every pawn to \u201c' + name + '\u201d, or keep those and change only the pawns that follow the project style?';
+            setOverlay('overhead-reset-modal', true);
+            document.getElementById('overhead-reset-keep').focus();
+        }
+
+        function applyProjectOverheadStyle(style, reset) {
+            state.ovStyle = style;
+            if (reset) state.pawns.forEach(p => delete p.ovStyle);
             syncOverheadControls();
             renderAll();
+        }
+
+        // choice: 'reset', 'keep' or 'cancel' (which puts the drop-down back).
+        function finishOverheadReset(choice) {
+            setOverlay('overhead-reset-modal', false);
+            const style = pendingOvStyle;
+            pendingOvStyle = null;
+            if (style && choice !== 'cancel') applyProjectOverheadStyle(style, choice === 'reset');
+            else syncOverheadControls();
+        }
+
+        // '' means "follow the project style", so nothing is stored on the pawn.
+        function applyOverheadStyleToPawn(pawn, value) {
+            if (OVERHEAD_STYLES.includes(value)) pawn.ovStyle = value;
+            else delete pawn.ovStyle;
+        }
+
+        function setPawnOverheadStyle(index, value) {
+            applyOverheadStyleToPawn(state.pawns[index], value);
+            syncOverheadControls();
+            renderAll();
+        }
+
+        // The Teams dialog's value for one team: 'off', '' (project style), a style
+        // name, or 'mixed' when its pawns differ.
+        function teamOverheadValue(color) {
+            const values = new Set(state.pawns.filter(p => normHex(p.borderColor) === color)
+                .map(p => p.overhead ? (p.ovStyle || '') : 'off'));
+            return values.size === 1 ? values.values().next().value : 'mixed';
+        }
+
+        function setTeamOverhead(color, value) {
+            state.pawns.filter(p => normHex(p.borderColor) === color).forEach(p => {
+                p.overhead = value !== 'off';
+                if (value !== 'off') applyOverheadStyleToPawn(p, value);
+            });
+            syncOverheadControls();
+            renderAll();
+        }
+
+        // Options shared by the editor drawer and the Teams dialog.
+        function fillOverheadStyleSelect(sel, leading) {
+            leading.concat([['', 'Project style (' + OVERHEAD_STYLE_NAMES[state.ovStyle] + ')']],
+                           OVERHEAD_STYLES.map(s => [s, OVERHEAD_STYLE_NAMES[s]])).forEach(([value, text]) => {
+                const o = document.createElement('option'); o.value = value; o.innerText = text; sel.appendChild(o);
+            });
         }
 
         function toggleSpine(e) {
@@ -4045,6 +4158,14 @@
 
             if (pawn.overhead) {
                 const style = pawnOverheadStyle(pawn);
+                const styleLabel = document.createElement('label'); styleLabel.className = 'ov-pawn-style';
+                const styleSelect = document.createElement('select'); styleSelect.id = 'pawn-overhead-style';
+                fillOverheadStyleSelect(styleSelect, []);
+                styleSelect.value = pawn.ovStyle || '';
+                styleSelect.onchange = (e) => setPawnOverheadStyle(index, e.target.value);
+                styleLabel.appendChild(document.createTextNode('Style'));
+                styleLabel.appendChild(styleSelect);
+                settingsDiv.appendChild(styleLabel);
                 const ovHint = document.createElement('p'); ovHint.className = 'ov-hint';
                 ovHint.innerText = overheadAttached(pawn)
                     ? 'Uses the same image as the standee, printed above the strip. Adjust it with the sliders. Dashed lines fold, solid lines cut.'
@@ -6526,6 +6647,8 @@
         // the drawer, so it wins when both are open.
         window.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
+            const reset = document.getElementById('overhead-reset-modal');
+            if (reset && reset.style.display === 'flex') { finishOverheadReset('cancel'); return; }
             const install = document.getElementById('install-modal');
             if (install && install.style.display === 'flex') { closeInstallHelp(); return; }
             const styles = document.getElementById('overhead-modal');

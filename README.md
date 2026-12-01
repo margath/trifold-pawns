@@ -56,13 +56,17 @@ then Name/Number, stats, traits, Action Cards, appearance, and image position.
 ## Overhead tokens
 
 For play on a map viewed from above, pawns can have an **overhead** on top of the
-standee, in one of five styles chosen with **style** under *Overhead tokens* in the
-footer. The choice applies to the whole project and is saved with it.
+standee, in one of five styles. **style** under *Overhead tokens* in the footer sets the
+project style, used by every pawn that doesn't have its own. Choices are saved with the
+project.
 
-A project file can also give a single pawn its own style (`ovStyle` on that pawn). The
-sample pawns use this to show four styles side by side; the other 1" samples use the
-project style. There is no per-pawn control in the editor, and choosing a style in the
-footer applies it to every pawn.
+- **One pawn:** pick **Style** under *Overhead Token* in its editor.
+- **A whole team:** under **Teams**, pick a style (or *No overhead*) next to the team. It
+  applies to the pawns in the team at that moment.
+- **Changing the project style** while pawns have a different style of their own asks
+  whether to reset every pawn or keep theirs.
+
+Some of the sample pawns have their own styles, to show them side by side.
 
 | Style | What prints | Use it for |
 | --- | --- | --- |
