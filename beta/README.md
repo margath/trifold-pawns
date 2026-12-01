@@ -44,6 +44,11 @@ For play on a map viewed from above, pawns can have an **overhead** on top of th
 standee, in one of five styles chosen with **style** under *Overhead tokens* in the
 footer. The choice applies to the whole project and is saved with it.
 
+A project file can also give a single pawn its own style (`ovStyle` on that pawn). The
+sample pawns use this to show four styles side by side; the other 1" samples use the
+project style. There is no per-pawn control in the editor, and choosing a style in the
+footer applies it to every pawn.
+
 | Style | What prints | Use it for |
 | --- | --- | --- |
 | **Attached triangles** (default) | A triangle above each of the three panels, plus a small plain one above the glue tab. | New pawns, with straight cuts only. |

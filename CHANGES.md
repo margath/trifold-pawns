@@ -1,8 +1,10 @@
 # Change log: Tri-Fold Pawn Maker beta (overhead tokens)
 
-Based on `beta/` of github.com/margath/trifold-pawns. Files changed: `index.html`, `README.md`, `service-worker.js` (cache version bumped to `trifold-v2026.11.30.10`).
+Based on `beta/` of github.com/margath/trifold-pawns. Files changed: `index.html`, `README.md`, `service-worker.js` (cache version bumped to `trifold-v2026.11.30.11`).
 
 ## Changed
+- Sample pawns load with overheads on for the 1" pawns: Napoleon Solo (triangles), Arkandale (pyramid), Dire Wolf (flat circle), Hobgoblin Captain (circle on a stem) and the rest in triangles. The other sizes have theirs off.
+- A pawn can carry its own `ovStyle` in saved data; choosing a footer style clears it.
 - Page margins are 0.25" (previously 0.5") on the on-screen sheets, in print and in the Word and OpenDoc exports.
 
 ## Added
