@@ -1,6 +1,6 @@
 # Change log: Tri-Fold Pawn Maker beta (overhead tokens)
 
-Based on `beta/` of github.com/margath/trifold-pawns. Files changed: `index.html`, `README.md`, `service-worker.js` (cache version bumped to `trifold-v2026.11.30.13`).
+Based on `beta/` of github.com/margath/trifold-pawns. Files changed: `index.html`, `README.md`, `service-worker.js` (cache version bumped to `trifold-v2026.11.30.14`).
 
 ## Changed
 - Sample pawns load with overheads on for the 1" pawns: Napoleon Solo (triangles), Arkandale (pyramid), Dire Wolf (flat circle), Hobgoblin Captain (circle on a stem) and the rest in triangles. The other sizes have theirs off.
@@ -13,9 +13,9 @@ Based on `beta/` of github.com/margath/trifold-pawns. Files changed: `index.html
 
 ### Attached overheads
 - New project **style** choice under *Overhead tokens*: **Attached triangles** (default), **Attached pyramid**, **Attached flat circle**, **Attached circle on stem** or **Separate token** (unchanged).
-- Flat circle: joined at the glue tab, folding forward over the top; its picture reads upright from the front.
+- Flat circle: hinged on the top edge of the first panel, next to the glue tab.
 - Pyramid: a triangle and glue flap above each panel, raised to a point on top of the pawn.
-- Circle on stem: a whole circle, joined at the glue tab, that folds to sit centred on the top of the pawn.
+- Circle on stem: a whole circle, joined to the first panel next to the glue tab, that folds to sit centred on the top of the pawn.
 - A **What do these styles look like?** link opens a window sketching and explaining each style.
 - Attached triangles: one on each of the three panels, plus a plain one above the glue tab.
 - New project-level saved field `ovStyle`. Files without it load as separate tokens if overheads were switched on, and as triangles otherwise.
