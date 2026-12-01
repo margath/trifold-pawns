@@ -9,7 +9,7 @@
  *
  * Bump CACHE_VERSION on every deploy; the activate handler evicts old caches.
  */
-const CACHE_VERSION = 'trifold-v2026.11.30.04';
+const CACHE_VERSION = 'trifold-v2026.11.30.14';
 const SHELL = [
   './',
   './index.html',

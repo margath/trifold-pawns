@@ -41,15 +41,24 @@ then Name/Number, stats, traits, Action Cards, appearance, and image position.
 ## Overhead tokens
 
 For play on a map viewed from above, pawns can have an **overhead** on top of the
-standee, in one of three styles chosen with **style** under *Overhead tokens* in the
-footer. The choice applies to the whole project and is saved with it.
+standee, in one of five styles. **style** under *Overhead tokens* in the footer sets the
+project style, used by every pawn that doesn't have its own. Choices are saved with the
+project.
+
+- **One pawn:** pick **Style** under *Overhead Token* in its editor.
+- **A whole team:** under **Teams**, pick a style (or *No overhead*) next to the team. It
+  applies to the pawns in the team at that moment.
+- **Changing the project style** while pawns have a different style of their own asks
+  whether to reset every pawn or keep theirs.
+
+Some of the sample pawns have their own styles, to show them side by side.
 
 | Style | What prints | Use it for |
 | --- | --- | --- |
 | **Attached triangles** (default) | A triangle above each of the three panels, plus a small plain one above the glue tab. | New pawns, with straight cuts only. |
 | **Attached pyramid** | A triangle with a glue flap above each of the three panels. | A pointed, three-sided topper. |
 | **Attached flat circle** | A circle with a flat bottom above the first panel (next to the glue tab). | A round top with two flaps folded down the sides. |
-| **Attached circle on stem** | A whole circle on a short stem above the glue tab. | A flat round top centred on the pawn. |
+| **Attached circle on stem** | A whole circle on a short stem above the first panel (next to the glue tab). | A flat round top centred on the pawn. |
 | **Separate token** | A round token on its own sheet, with an optional spine & foot. | Adding overheads to pawns you have already printed. |
 
 **What do these styles look like?**, under the style choice, sketches each one.
@@ -65,14 +74,12 @@ switched on, and as **Attached triangles** otherwise.
   hinged along one side of its fold triangle. Glue the pawn, fold the circle over the
   top, then fold the two round flaps down. **Fold lines** hides the dashes on those two
   flaps; the hinge stays marked.
-- **Circle on stem:** the same size circle, kept whole, joined at the glue tab. Glue
-  the pawn with the stem sticking up at the back; fold **1** bends the stem outwards
-  over the back panel until level, then fold **2** brings the circle back over the
-  stem, picture side up. The stem is as long as the distance from the pawn's side to the
-  middle of its top (base width / 2&radic;3), so the circle lands centred. Its picture
-  prints upside down on the sheet so it reads upright from the front. Where the tab is
-  narrow the circle reaches past its left edge, making the printed piece wider. A dab
-  of glue between stem and circle holds it flat.
+- **Circle on stem:** the same size circle, kept whole, joined to the first panel (next
+  to the glue tab). Glue the pawn with the stem sticking up; fold **1** bends the stem
+  outwards, away from the pawn, until level, then fold **2** brings the circle back over
+  the stem, picture side up. The stem is as long as the distance from the pawn's side to
+  the middle of its top (base width / 2&radic;3), so the circle lands centred. A dab of
+  glue between stem and circle holds it flat.
 - **Pyramid:** three triangles the size of the pawn's top, each showing the picture,
   with a grey glue flap on its left side. Glue the pawn, crease every dashed line, then
   raise the triangles to a point, gluing each flap under the neighbouring triangle's
@@ -174,9 +181,11 @@ browser's own Ctrl/Cmd+P, which gives the same result).
   The on-screen sheet changes shape to match, so the preview wraps the way the printout
   will. Margins are 0.25 in. Your choice is remembered in this browser and saved in the
   project file; opening an older project file leaves your current choice alone.
-- The **Word (.doc)** and **OpenDoc (.odt)** exports contain the two image sheets
-  (standees, then tokens on their own page) and follow the **Standees**, **Overhead
-  tokens** and paper settings. The tracker and cards sheets are print-only.
+- The **Word (.doc)** and **OpenDoc (.odt)** exports contain the image sheets and
+  follow the **Standees**, **Overhead tokens** and paper settings. Attached overhead
+  styles are part of the standee strips; only the **Separate token** style adds a token
+  sheet, on its own page after the standees. The tracker and cards sheets are
+  print-only.
 
 ## Adaptive HP
 

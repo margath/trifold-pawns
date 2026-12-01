@@ -554,7 +554,21 @@
         }
         .tracker-table .team-tag { font-size: 10px; font-weight: normal; color: #555; margin-top: 2px; }
         .tracker-table tbody.pawn-group.team-start .pawn-stat-row td { border-top: 2px solid #444 !important; }
-        .teams-row { display: grid; grid-template-columns: 26px 1fr 56px 56px; gap: 8px; align-items: center; margin-bottom: 8px; }
+        .teams-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 56px 56px 210px; gap: 8px; align-items: center; margin-bottom: 8px; }
+        .teams-row .team-overhead, .ov-pawn-style select {
+            box-sizing: border-box; width: 100%; padding: 5px 7px; font-size: 12px;
+            background: #1e1e1e; color: #fff; border: 1px solid #555; border-radius: 4px;
+        }
+        .teams-row .team-overhead:disabled { opacity: 0.45; }
+        @media (max-width: 700px) {
+            .teams-row { grid-template-columns: 26px minmax(0, 1fr) 56px 56px; }
+            .teams-row .team-overhead { grid-column: 2 / -1; }
+        }
+        .ov-pawn-style { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+        .ov-pawn-style select { flex: 1; }
+        #overhead-reset-modal .card-modal-panel { max-width: 540px; }
+        #overhead-reset-modal p { margin: 0; font-size: 13px; color: #ddd; line-height: 1.55; }
+        #overhead-reset-modal .import-foot { justify-content: flex-end; flex-wrap: wrap; }
         .teams-row .team-dot { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1px #777; }
         .teams-row .team-n { font-size: 11px; color: #999; text-align: right; }
         .teams-row .team-move { display: flex; gap: 4px; }
@@ -1249,7 +1263,8 @@
             .credits-footer button, .credits-footer select { min-height: 40px; }
             .edit-drawer input[type=text], .edit-drawer input[type=number],
             .edit-drawer select, .edit-drawer textarea,
-            .import-row input, .import-row select { font-size: 16px; }
+            .import-row input, .import-row select,
+            .teams-row .team-overhead, .ov-pawn-style select { font-size: 16px; }
             .edit-drawer input[type=color], .team-picker input[type=color] { min-width: 36px; min-height: 32px; }
             .team-swatch { width: 30px; height: 30px; min-width: 30px; }
         }
@@ -1365,7 +1380,7 @@
                         <input type="checkbox" id="toggle-overhead" onchange="toggleOverhead(event)">
                         Overhead tokens
                     </label>
-                    <label class="check-row sub-check" id="overhead-style-row" title="Attached styles: printed as part of the standee strip, so they need Standees ticked. Separate token: a round token on its own sheet, for pawns you have already printed.">
+                    <label class="check-row sub-check" id="overhead-style-row" title="The project style, used by every pawn without its own. Attached styles: printed as part of the standee strip, so they need Standees ticked. Separate token: a round token on its own sheet, for pawns you have already printed.">
                         style
                         <select id="overhead-style" onchange="setOverheadStyle(event)">
                             <option value="triangles">Attached triangles</option>
@@ -1580,7 +1595,7 @@
                     <button class="card-modal-close" onclick="closeOverheadModal()" title="Close">&times;</button>
                 </div>
                 <div class="card-modal-body">
-                    <p class="ov-style-lead">Pick a style under <b>Overhead tokens</b>; it applies to the whole project.
+                    <p class="ov-style-lead">Pick the project style under <b>Overhead tokens</b>. A pawn can have its own in its editor, or set one for a whole team under <b>Teams</b>.
                        In these sketches, dashed lines fold and solid lines cut. The attached styles print with
                        the standees, so <b>Standees</b> must be ticked.</p>
                     <div class="ov-style-grid">
@@ -1605,9 +1620,9 @@
                         </section>
                         <section class="ov-style-card">
                             <h3>Attached circle on stem</h3>
-                            <p class="ov-style-tag">Whole circle, joined at the GLUE tab.</p>
-                            <svg class="ov-diagram" viewBox="-10 0 222 148" role="img" aria-label="Strip with a circle on a short stem above the glue tab"><rect class="ovd-tab" x="20" y="100" width="26" height="42"/><rect class="ovd-panel" x="46" y="100" width="50" height="42"/><rect class="ovd-panel" x="96" y="100" width="50" height="42"/><rect class="ovd-panel" x="146" y="100" width="50" height="42"/><text x="33.0" y="124">GLUE</text><path class="ovd-plain" d="M20 100V85.5L40 78.4V100"/><circle class="ovd-shape" cx="21" cy="56.7" r="28.9"/><path class="ovd-fold" d="M20 100H40"/><path class="ovd-fold" d="M20 85.6H40"/><text x="49" y="99">1</text><text x="49" y="87.6">2</text></svg>
-                            <p>Glue the pawn with the stem sticking up at the back. Fold 1 bends the stem outwards until level; fold 2 brings the circle back over it, picture up, centred on the pawn. A dab of glue between stem and circle holds it flat.</p>
+                            <p class="ov-style-tag">Whole circle on a stem.</p>
+                            <svg class="ov-diagram" viewBox="-10 0 222 148" role="img" aria-label="Strip with a circle on a short stem above the first panel"><rect class="ovd-tab" x="20" y="100" width="26" height="42"/><rect class="ovd-panel" x="46" y="100" width="50" height="42"/><rect class="ovd-panel" x="96" y="100" width="50" height="42"/><rect class="ovd-panel" x="146" y="100" width="50" height="42"/><text x="33.0" y="124">GLUE</text><path class="ovd-plain" d="M61 100V83.8H81V100"/><circle class="ovd-shape" cx="71" cy="56.7" r="28.9"/><path class="ovd-fold" d="M61 100H81"/><path class="ovd-fold" d="M61 85.6H81"/><text x="90" y="99">1</text><text x="90" y="87.6">2</text></svg>
+                            <p>A circle on a stem, joined to the first panel (next to the glue tab). Glue the pawn with the stem sticking up. Fold 1 bends the stem outwards until level; fold 2 brings the circle back over it, picture up, centred on the pawn. A dab of glue between stem and circle holds it flat.</p>
                         </section>
                         <section class="ov-style-card">
                             <h3>Separate token</h3>
@@ -1621,6 +1636,20 @@
         </div>
 
         <!-- Global Action Card library. Hidden by default and never printed. -->
+        <div class="card-modal" id="overhead-reset-modal">
+            <div class="card-modal-panel" role="dialog" aria-modal="true" aria-labelledby="overhead-reset-title">
+                <div class="card-modal-header">
+                    <h2 id="overhead-reset-title">Reset pawn styles?</h2>
+                    <button class="card-modal-close" onclick="finishOverheadReset('cancel')" title="Cancel">&times;</button>
+                </div>
+                <div class="card-modal-body"><p id="overhead-reset-text"></p></div>
+                <div class="import-foot">
+                    <button class="secondary" onclick="finishOverheadReset('cancel')">Cancel</button>
+                    <button class="secondary" id="overhead-reset-keep" onclick="finishOverheadReset('keep')">Keep their styles</button>
+                    <button class="primary" onclick="finishOverheadReset('reset')">Reset all pawns</button>
+                </div>
+            </div>
+        </div>
         <div class="card-modal" id="card-modal">
             <div class="card-modal-panel">
                 <div class="card-modal-header">
@@ -1656,7 +1685,7 @@
                     <h2>Teams</h2>
                     <button class="card-modal-close" onclick="closeTeamsModal()" title="Close">&times;</button>
                 </div>
-                <p class="card-modal-hint">A team is a Border/X colour. Name each team, and use the arrows to set the order they appear in on the GM sheet.</p>
+                <p class="card-modal-hint">A team is a Border/X colour. Name each team, use the arrows to set the order they appear in on the GM sheet, and pick an overhead style to set it for every pawn in the team.</p>
                 <div class="card-modal-body" id="teams-modal-body"></div>
                 <div class="import-foot">
                     <span class="import-count" id="teams-modal-count"></span>
@@ -1820,8 +1849,15 @@
         ];
         const OVERHEAD_STYLES = ['triangles', 'pyramid', 'circle', 'stem', 'separate'];
         function cleanOverheadStyle(v, fallback = 'triangles') { return OVERHEAD_STYLES.includes(v) ? v : fallback; }
-        // True when overheads are part of the standee strip rather than pieces of their own.
-        function overheadAttached() { return state.ovStyle !== 'separate'; }
+        const OVERHEAD_STYLE_NAMES = {
+            triangles: 'Attached triangles', pyramid: 'Attached pyramid', circle: 'Attached flat circle',
+            stem: 'Attached circle on stem', separate: 'Separate token'
+        };
+        // A pawn may have a style of its own (editor drawer or Teams dialog);
+        // without one it follows the project style chosen in the footer.
+        function pawnOverheadStyle(pawn) { return cleanOverheadStyle(pawn && pawn.ovStyle, state.ovStyle); }
+        // True when the overhead is part of the standee strip rather than a piece of its own.
+        function overheadAttached(pawn) { return pawnOverheadStyle(pawn) !== 'separate'; }
         function ovIsFit(pawn) { return Math.abs((pawn.ovSize || 1) - TOKEN_FIT) < 0.01; }
 
         // Pulls the overhead fields out of a saved/clipboard object, falling
@@ -1832,6 +1868,8 @@
                 out[k] = (src && src[k] !== undefined) ? src[k] : OVERHEAD_DEFAULTS[k];
             });
             out.overhead = !!out.overhead;
+            // Optional: only carried when the pawn really has a style of its own.
+            if (src && OVERHEAD_STYLES.includes(src.ovStyle)) out.ovStyle = src.ovStyle;
             return out;
         }
 
@@ -2280,9 +2318,27 @@
                 const dn = document.createElement('button'); dn.className = 'secondary'; dn.innerHTML = '&darr;'; dn.title = 'Later on the sheet';
                 dn.disabled = i === teams.length - 1; dn.onclick = () => moveTeam(t.color, 1);
                 mv.appendChild(up); mv.appendChild(dn);
+                const ov = document.createElement('select'); ov.className = 'team-overhead';
+                ov.setAttribute('aria-label', 'Overhead style for every pawn in this team');
+                const current = teamOverheadValue(t.color);
+                const leading = [['off', 'No overhead']];
+                if (current === 'mixed') leading.unshift(['mixed', 'Mixed']);
+                fillOverheadStyleSelect(ov, leading);
+                ov.value = current;
+                if (current === 'mixed') ov.options[0].disabled = true;
+                ov.disabled = !state.showOverhead;
+                ov.title = state.showOverhead ? 'Sets the overhead for every pawn in this team'
+                    : 'Turn on Overhead tokens in the footer first';
+                ov.onchange = (e) => { setTeamOverhead(t.color, e.target.value); renderTeamsModal(); };
                 row.appendChild(dot); row.appendChild(name); row.appendChild(n); row.appendChild(mv);
+                row.appendChild(ov);
                 body.appendChild(row);
             });
+            if (teams.length && !state.showOverhead) {
+                const off = document.createElement('p'); off.className = 'ov-hint';
+                off.innerText = 'To set overhead styles by team, turn on Overhead tokens in the footer.';
+                body.appendChild(off);
+            }
             document.getElementById('teams-modal-count').innerText = teams.length + (teams.length === 1 ? ' team' : ' teams');
         }
 
@@ -2479,6 +2535,8 @@
 
         function pasteStyle(index) {
             if (!styleClipboard) return;
+            // The clipboard only has ovStyle if the copied pawn had its own.
+            delete state.pawns[index].ovStyle;
             Object.assign(state.pawns[index], styleClipboard);
             renderAll(); 
         }
@@ -2970,10 +3028,9 @@
             if (cardsToggle) cardsToggle.checked = state.showCards;
             const overheadToggle = document.getElementById('toggle-overhead');
             if (overheadToggle) overheadToggle.checked = state.showOverhead;
-            syncOverheadControls();
-
             state.actionCards = cards;
             state.pawns = pawns;
+            syncOverheadControls();
             renderAll();
         }
 
@@ -3149,7 +3206,7 @@
             const hasPawns = state.pawns.length > 0;
             return {
                 standees: hasPawns && state.printStandees,
-                tokens: state.showOverhead && !overheadAttached() && state.pawns.some(p => p.overhead),
+                tokens: state.showOverhead && state.pawns.some(p => p.overhead && !overheadAttached(p)),
                 tracker: hasPawns && state.showTable,
                 cards: hasPawns && state.showCards && state.pawns.some(p => (p.actions || []).length > 0)
             };
@@ -3236,7 +3293,8 @@
         function syncOverheadControls() {
             const spineBox = document.getElementById('toggle-spine');
             const row = document.getElementById('spine-row');
-            const spineUsable = state.showOverhead && !overheadAttached();
+            const anySeparate = state.ovStyle === 'separate' || (state.pawns || []).some(p => !overheadAttached(p));
+            const spineUsable = state.showOverhead && anySeparate;
             if (spineBox) { spineBox.checked = state.showSpine !== false; spineBox.disabled = !spineUsable; }
             if (row) row.classList.toggle('is-off', !spineUsable);
             const styleSel = document.getElementById('overhead-style');
@@ -3245,10 +3303,74 @@
             if (styleRow) styleRow.classList.toggle('is-off', !state.showOverhead);
         }
 
+        let pendingOvStyle = null;
+
+        // Changing the project style asks first if any pawn has a different style
+        // of its own, since those would otherwise not change.
         function setOverheadStyle(e) {
-            state.ovStyle = cleanOverheadStyle(e.target.value);
+            const style = cleanOverheadStyle(e.target.value);
+            const own = state.pawns.filter(p => p.ovStyle && p.ovStyle !== style).length;
+            if (!own) { applyProjectOverheadStyle(style, false); return; }
+            pendingOvStyle = style;
+            const name = OVERHEAD_STYLE_NAMES[style];
+            document.getElementById('overhead-reset-text').innerText =
+                (own === 1 ? '1 pawn has a different style of its own' : own + ' pawns have a different style of their own') +
+                '. Reset every pawn to \u201c' + name + '\u201d, or keep those and change only the pawns that follow the project style?';
+            setOverlay('overhead-reset-modal', true);
+            document.getElementById('overhead-reset-keep').focus();
+        }
+
+        function applyProjectOverheadStyle(style, reset) {
+            state.ovStyle = style;
+            if (reset) state.pawns.forEach(p => delete p.ovStyle);
             syncOverheadControls();
             renderAll();
+        }
+
+        // choice: 'reset', 'keep' or 'cancel' (which puts the drop-down back).
+        function finishOverheadReset(choice) {
+            setOverlay('overhead-reset-modal', false);
+            const style = pendingOvStyle;
+            pendingOvStyle = null;
+            if (style && choice !== 'cancel') applyProjectOverheadStyle(style, choice === 'reset');
+            else syncOverheadControls();
+        }
+
+        // '' means "follow the project style", so nothing is stored on the pawn.
+        function applyOverheadStyleToPawn(pawn, value) {
+            if (OVERHEAD_STYLES.includes(value)) pawn.ovStyle = value;
+            else delete pawn.ovStyle;
+        }
+
+        function setPawnOverheadStyle(index, value) {
+            applyOverheadStyleToPawn(state.pawns[index], value);
+            syncOverheadControls();
+            renderAll();
+        }
+
+        // The Teams dialog's value for one team: 'off', '' (project style), a style
+        // name, or 'mixed' when its pawns differ.
+        function teamOverheadValue(color) {
+            const values = new Set(state.pawns.filter(p => normHex(p.borderColor) === color)
+                .map(p => p.overhead ? (p.ovStyle || '') : 'off'));
+            return values.size === 1 ? values.values().next().value : 'mixed';
+        }
+
+        function setTeamOverhead(color, value) {
+            state.pawns.filter(p => normHex(p.borderColor) === color).forEach(p => {
+                p.overhead = value !== 'off';
+                if (value !== 'off') applyOverheadStyleToPawn(p, value);
+            });
+            syncOverheadControls();
+            renderAll();
+        }
+
+        // Options shared by the editor drawer and the Teams dialog.
+        function fillOverheadStyleSelect(sel, leading) {
+            leading.concat([['', 'Project style (' + OVERHEAD_STYLE_NAMES[state.ovStyle] + ')']],
+                           OVERHEAD_STYLES.map(s => [s, OVERHEAD_STYLE_NAMES[s]])).forEach(([value, text]) => {
+                const o = document.createElement('option'); o.value = value; o.innerText = text; sel.appendChild(o);
+            });
         }
 
         function toggleSpine(e) {
@@ -3768,7 +3890,7 @@
                 editBtn.onclick = () => toggleEdit(index); wrapper.appendChild(editBtn);
 
                 pageEl.appendChild(wrapper);
-                if (state.showOverhead && !overheadAttached() && pawn.overhead) pageEl.appendChild(buildTokenWrapper(index, pawn));
+                if (state.showOverhead && !overheadAttached(pawn) && pawn.overhead) pageEl.appendChild(buildTokenWrapper(index, pawn));
                 renderSinglePawn(index);
             });
 
@@ -4035,8 +4157,17 @@
             settingsDiv.appendChild(ovRow);
 
             if (pawn.overhead) {
+                const style = pawnOverheadStyle(pawn);
+                const styleLabel = document.createElement('label'); styleLabel.className = 'ov-pawn-style';
+                const styleSelect = document.createElement('select'); styleSelect.id = 'pawn-overhead-style';
+                fillOverheadStyleSelect(styleSelect, []);
+                styleSelect.value = pawn.ovStyle || '';
+                styleSelect.onchange = (e) => setPawnOverheadStyle(index, e.target.value);
+                styleLabel.appendChild(document.createTextNode('Style'));
+                styleLabel.appendChild(styleSelect);
+                settingsDiv.appendChild(styleLabel);
                 const ovHint = document.createElement('p'); ovHint.className = 'ov-hint';
-                ovHint.innerText = overheadAttached()
+                ovHint.innerText = overheadAttached(pawn)
                     ? 'Uses the same image as the standee, printed above the strip. Adjust it with the sliders. Dashed lines fold, solid lines cut.'
                     : 'Uses the same image as the standee. Drag the token on the page to pan it, or scroll over it to zoom. Dashed lines fold, the solid line cuts.';
                 settingsDiv.appendChild(ovHint);
@@ -4069,7 +4200,7 @@
                 const foldLabel = document.createElement('label');
                 const foldBox = document.createElement('input'); foldBox.type = 'checkbox';
                 // The attached circle is always the fitted size, whatever the separate token uses.
-                const foldAvailable = state.ovStyle === 'circle' || ovIsFit(pawn);
+                const foldAvailable = style === 'circle' || ovIsFit(pawn);
                 foldBox.checked = !!pawn.ovFold && foldAvailable;
                 foldBox.disabled = !foldAvailable;
                 foldBox.onchange = (e) => { state.pawns[index].ovFold = e.target.checked; renderOverhead(index); };
@@ -4099,27 +4230,27 @@
 
                 // Size, and spine & foot, belong to the separate token only.
                 ovOpts.appendChild(bgLabel);
-                if (!overheadAttached()) ovOpts.appendChild(sizeLabel2);
+                if (!overheadAttached(pawn)) ovOpts.appendChild(sizeLabel2);
                 // Only the separate token and the flat circle have optional fold lines.
-                if (state.ovStyle === 'separate' || state.ovStyle === 'circle') ovOpts.appendChild(foldLabel);
+                if (style === 'separate' || style === 'circle') ovOpts.appendChild(foldLabel);
                 ovOpts.appendChild(labelLabel);
-                if (!overheadAttached()) ovOpts.appendChild(spineLabel);
+                if (!overheadAttached(pawn)) ovOpts.appendChild(spineLabel);
                 settingsDiv.appendChild(ovOpts);
 
-                if (overheadAttached()) {
+                if (overheadAttached(pawn)) {
                     const help = document.createElement('details'); help.className = 'ov-help';
-                    help.innerHTML = state.ovStyle === 'circle'
+                    help.innerHTML = style === 'circle'
                         ? '<summary>How the flat circle goes together</summary><ol>' +
                           '<li>Cut out the strip and circle as one piece. Don\u2019t cut along the dashed line where they join.</li>' +
                           '<li>Fold and glue the pawn as usual.</li>' +
                           '<li>Fold the circle over the top, then fold its two round flaps down over the sides.</li></ol>'
-                        : state.ovStyle === 'stem'
+                        : style === 'stem'
                         ? '<summary>How the circle on a stem goes together</summary><ol>' +
                           '<li>Cut out the strip, stem and circle as one piece. Don\u2019t cut along the dashed lines across the stem.</li>' +
-                          '<li>Fold and glue the pawn as usual, with the stem sticking up from the glue tab at the back.</li>' +
-                          '<li>Fold <b>1</b>: bend the stem outwards, over the top of the back panel, until it is level.</li>' +
+                          '<li>Fold and glue the pawn as usual, with the stem sticking up from the panel beside the glue tab.</li>' +
+                          '<li>Fold <b>1</b>: bend the stem outwards, away from the pawn, until it is level.</li>' +
                           '<li>Fold <b>2</b>: fold the circle back over the stem, picture side up. It now sits centred on the top of the pawn; a dab of glue between stem and circle holds it flat.</li></ol>'
-                        : state.ovStyle === 'pyramid'
+                        : style === 'pyramid'
                         ? '<summary>How the pyramid goes together</summary><ol>' +
                           '<li>Cut out the strip, triangles and flaps as one piece. Don\u2019t cut along the dashed lines.</li>' +
                           '<li>Fold and glue the pawn as usual, then crease every dashed line above it.</li>' +
@@ -4132,7 +4263,7 @@
                     settingsDiv.appendChild(help);
                 }
 
-                if (!overheadAttached() && overheadSpineOn(pawn)) {
+                if (!overheadAttached(pawn) && overheadSpineOn(pawn)) {
                     const help = document.createElement('details'); help.className = 'ov-help';
                     help.innerHTML = '<summary>How the spine &amp; foot goes together</summary><ol>' +
                         '<li>Cut out the whole I along the solid lines: round token, spine and foot in one piece, including the two short slits up either side of the spine.</li>' +
@@ -4165,7 +4296,7 @@
             const container = document.getElementById(`canvas-container-${index}`);
             if (!container) return;
             container.innerHTML = ''; container.appendChild(drawPawnCanvas(pawn));
-            if (!overheadAttached()) renderOverhead(index);
+            if (!overheadAttached(pawn)) renderOverhead(index);
         }
 
         // ---- Overhead token -------------------------------------------------
@@ -4474,7 +4605,7 @@
         // glue tab). The part of the circle beyond the hinge is left off; the
         // other two round flaps fold down over the sides.
         //
-        // 'stem': the same circle, whole, on a short stem above the glue tab.
+        // 'stem': the same circle, whole, on a short stem above the first panel.
         // The stem folds outwards at the strip's edge and the circle folds back
         // over it, picture up. Both the stem and the distance from the pawn's
         // side to the middle of its top are B / (2 sqrt 3), so the circle's
@@ -4495,30 +4626,27 @@
         // Stem length between its two folds: the inradius of the pawn's top.
         function overheadStemPx(B) { return B / (2 * Math.sqrt(3)); }
 
-        // Returns a taller canvas holding the strip with its flaps above it. The
-        // flat circle overhangs its panel by less than the narrowest glue tab at
-        // every pawn size the app accepts; the circle on a stem reaches past the
-        // left of a narrow tab, so the canvas is widened to hold it.
+        // Returns a taller canvas holding the strip with its flaps above it. Both
+        // circles overhang their panel by less than the narrowest glue tab at
+        // every pawn size the app accepts, so the width never changes.
         function attachOverheadFlaps(strip, pawn) {
             const B = (pawn.pawnWidth || state.pawnWidth) * OV_DPI;
             const tabW = strip.width - 3 * B;
-            const style = state.ovStyle;
+            const style = pawnOverheadStyle(pawn);
             const D = Math.round(B * TOKEN_FIT), r = D / 2;
             const flapH = { circle: 1.5 * r, stem: overheadStemPx(B) + D,
                             triangles: B * Math.sqrt(3) / 2, pyramid: B * Math.sqrt(3) / 2 }[style];
             const top = Math.ceil(flapH) + ATTACH_PAD;
 
-            const pad = style === 'stem' ? Math.max(0, Math.ceil(r - (tabW - B / 2)) + 4) : 0;
-
             const canvas = document.createElement('canvas');
-            canvas.width = strip.width + pad; canvas.height = strip.height + top;
-            canvas.style.width = pad ? (canvas.width / OV_DPI) + 'in' : strip.style.width;
+            canvas.width = strip.width; canvas.height = strip.height + top;
+            canvas.style.width = strip.style.width;
             canvas.style.height = (parseFloat(strip.style.height) + top / OV_DPI) + 'in';
             const ctx = canvas.getContext('2d');
-            ctx.drawImage(strip, pad, top);
+            ctx.drawImage(strip, 0, top);
 
             if (style === 'circle') paintCircleFlap(ctx, pawn, tabW + B / 2, top, D);
-            else if (style === 'stem') paintStemCircle(ctx, pawn, pad, tabW, top, B, D);
+            else if (style === 'stem') paintStemCircle(ctx, pawn, tabW + B / 2, top, B, D);
             else if (style === 'pyramid') {
                 // Flaps first: each sits in the gap beside its face.
                 for (let i = 0; i < 3; i++) paintGlueFlap(ctx, tabW + i * B, top, B);
@@ -4571,17 +4699,13 @@
             ctx.restore();
         }
 
-        // x0: the glue tab's left edge; y: the strip's top edge; B: base width;
-        // D: circle diameter. The tab is glued in behind the back panel, against
-        // its corner with the first panel, so the middle of the back side lies
-        // B / 2 to the left of the tab's fold (off the tab when the tab is
-        // narrow). The circle is centred there; the stem stays on the tab.
-        function paintStemCircle(ctx, pawn, x0, tabW, y, B, D) {
+        // cx: middle of the first panel; y: the strip's top edge; B: base width;
+        // D: circle diameter. The middle of the pawn's top lies one stem length
+        // in from that panel's edge, so the circle lands centred on it.
+        function paintStemCircle(ctx, pawn, cx, y, B, D) {
             const PI = Math.PI, r = D / 2, len = overheadStemPx(B);
-            const cx = x0 + tabW - B / 2, cy = y - len - r;   // the rim is lowest at the second fold
-            const w = Math.min(STEM_W * B, tabW);
-            const mid = clampNum(cx, x0 + w / 2, x0 + tabW - w / 2);
-            const xl = mid - w / 2, xr = mid + w / 2;
+            const cy = y - len - r;                 // the rim is lowest at the second fold
+            const w = STEM_W * B, xl = cx - w / 2, xr = cx + w / 2;
             // Where each side of the stem meets the rim.
             const al = Math.acos((xl - cx) / r), ar = Math.acos((xr - cx) / r);
             const yl = cy + r * Math.sin(al), yr = cy + r * Math.sin(ar);
@@ -4597,11 +4721,8 @@
             ctx.globalAlpha = 0.14; ctx.fillStyle = pawn.borderColor; ctx.fill();
             ctx.restore();
 
-            // Printed upside down on the sheet: folded over from the back, that
-            // puts the top of the picture towards the back of the pawn, so it
-            // reads upright from the front.
-            ctx.save();
-            ctx.translate(cx, cy); ctx.rotate(PI); ctx.translate(-cx, -cy);
+            // Upright on the sheet: folded out and back over, the top of the
+            // picture ends up towards the back of the pawn.
             ctx.save();
             ctx.beginPath(); ctx.arc(cx, cy, r, 0, PI * 2);
             ctx.fillStyle = pawn.ovBg || '#ffffff'; ctx.fill();
@@ -4609,7 +4730,6 @@
             paintOverheadArt(ctx, pawn, cx, cy, D, D);
             ctx.restore();
             paintOverheadLabels(ctx, pawn, cx, cy, r);
-            ctx.restore();
 
             ctx.save();
             ctx.setLineDash([]);
@@ -4617,7 +4737,7 @@
             ctx.beginPath(); ctx.arc(cx, cy, r - 5, 0, PI * 2); ctx.stroke();
             ctx.restore();
 
-            // Fold 1 at the tab's top edge, fold 2 where the stem reaches the circle.
+            // Fold 1 at the strip's top edge, fold 2 where the stem reaches the circle.
             paintHinge(ctx, xl, xr, y);
             paintHinge(ctx, xl, xr, y - len);
 
@@ -4766,9 +4886,9 @@
 
         function renderOverhead(index) {
             // An attached overhead is part of the strip, so the strip is redrawn.
-            if (overheadAttached()) { renderSinglePawn(index); return; }
-            scheduleAutosave();
             const pawn = state.pawns[index];
+            if (overheadAttached(pawn)) { renderSinglePawn(index); return; }
+            scheduleAutosave();
             const container = document.getElementById(`token-container-${index}`);
             if (!container || !pawn.overhead) return;
             container.innerHTML = '';
@@ -4917,7 +5037,7 @@
             drawGlueTab(ctx, pawn, 0, internalTabWidth, internalHeight);
 
             ctx.strokeStyle = pawn.borderColor; ctx.lineWidth = 4; ctx.strokeRect(0, 0, internalWidth, internalHeight);
-            const withFlaps = state.showOverhead && pawn.overhead && overheadAttached();
+            const withFlaps = state.showOverhead && pawn.overhead && overheadAttached(pawn);
             return withFlaps ? attachOverheadFlaps(canvas, pawn) : canvas;
         }
 
@@ -6516,6 +6636,8 @@
         // the drawer, so it wins when both are open.
         window.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
+            const reset = document.getElementById('overhead-reset-modal');
+            if (reset && reset.style.display === 'flex') { finishOverheadReset('cancel'); return; }
             const install = document.getElementById('install-modal');
             if (install && install.style.display === 'flex') { closeInstallHelp(); return; }
             const styles = document.getElementById('overhead-modal');
