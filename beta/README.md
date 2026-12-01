@@ -41,7 +41,7 @@ then Name/Number, stats, traits, Action Cards, appearance, and image position.
 ## Overhead tokens
 
 For play on a map viewed from above, pawns can have an **overhead** on top of the
-standee, in one of three styles chosen with **style** under *Overhead tokens* in the
+standee, in one of five styles chosen with **style** under *Overhead tokens* in the
 footer. The choice applies to the whole project and is saved with it.
 
 | Style | What prints | Use it for |
@@ -174,9 +174,11 @@ browser's own Ctrl/Cmd+P, which gives the same result).
   The on-screen sheet changes shape to match, so the preview wraps the way the printout
   will. Margins are 0.25 in. Your choice is remembered in this browser and saved in the
   project file; opening an older project file leaves your current choice alone.
-- The **Word (.doc)** and **OpenDoc (.odt)** exports contain the two image sheets
-  (standees, then tokens on their own page) and follow the **Standees**, **Overhead
-  tokens** and paper settings. The tracker and cards sheets are print-only.
+- The **Word (.doc)** and **OpenDoc (.odt)** exports contain the image sheets and
+  follow the **Standees**, **Overhead tokens** and paper settings. Attached overhead
+  styles are part of the standee strips; only the **Separate token** style adds a token
+  sheet, on its own page after the standees. The tracker and cards sheets are
+  print-only.
 
 ## Adaptive HP
 
