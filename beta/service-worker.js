@@ -12,7 +12,7 @@
 // The beta app shares an origin with the main app, so it keeps to its own
 // 'trifold-beta-' cache names and never touches (or is touched by) the main app's.
 const CACHE_PREFIX = 'trifold-beta-';
-const CACHE_VERSION = CACHE_PREFIX + 'v2026.11.30.12';
+const CACHE_VERSION = CACHE_PREFIX + 'v2026.11.30.13';
 const SHELL = [
   './',
   './index.html',

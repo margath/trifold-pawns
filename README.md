@@ -72,7 +72,7 @@ Some of the sample pawns have their own styles, to show them side by side.
 | --- | --- | --- |
 | **Attached triangles** (default) | A triangle above each of the three panels, plus a small plain one above the glue tab. | New pawns, with straight cuts only. |
 | **Attached pyramid** | A triangle with a glue flap above each of the three panels. | A pointed, three-sided topper. |
-| **Attached flat circle** | A circle with a flat bottom above the first panel (next to the glue tab). | A round top with two flaps folded down the sides. |
+| **Attached flat circle** | A circle with a flat bottom above the glue tab. | A round top with two flaps folded down the sides. |
 | **Attached circle on stem** | A whole circle on a short stem above the glue tab. | A flat round top centred on the pawn. |
 | **Separate token** | A round token on its own sheet, with an optional spine & foot. | Adding overheads to pawns you have already printed. |
 
@@ -86,9 +86,12 @@ switched on, and as **Attached triangles** otherwise.
 - Each is cut out with the strip as one piece. **Dashed lines fold, solid lines cut**;
   dashed lines where a shape joins the strip or its stem are folds, so don't cut them.
 - **Flat circle:** the same size as the fitted separate token (2/&radic;3 x the base width),
-  hinged along one side of its fold triangle. Glue the pawn, fold the circle over the
-  top, then fold the two round flaps down. **Fold lines** hides the dashes on those two
-  flaps; the hinge stays marked.
+  joined at the glue tab along the back side of its fold triangle. Glue the pawn, fold
+  the circle forward over the top, then fold the two round flaps down. The hinge is only
+  as wide as the tab, and any of the flat edge past the tab is cut. The circle reaches
+  past the tab's left edge, making the printed piece wider. Its picture prints upside
+  down on the sheet so it reads upright from the front, with the name along the front.
+  **Fold lines** hides the dashes on the two flaps; the hinge stays marked.
 - **Circle on stem:** the same size circle, kept whole, joined at the glue tab. Glue
   the pawn with the stem sticking up at the back; fold **1** bends the stem outwards
   over the back panel until level, then fold **2** brings the circle back over the
