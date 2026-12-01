@@ -1,8 +1,20 @@
 # Change log: Tri-Fold Pawn Maker beta (overhead tokens)
 
-Based on `beta/` of github.com/margath/trifold-pawns. Files changed: `index.html`, `README.md`, `service-worker.js` (cache version bumped to `trifold-v2026.11.10.01`).
+Based on `beta/` of github.com/margath/trifold-pawns. Files changed: `index.html`, `README.md`, `service-worker.js` (cache version bumped to `trifold-v2026.11.30.10`).
+
+## Changed
+- Page margins are 0.25" (previously 0.5") on the on-screen sheets, in print and in the Word and OpenDoc exports.
 
 ## Added
+
+### Attached overheads
+- New project-wide **style** choice under *Overhead tokens*: **Attached triangles** (default), **Attached pyramid**, **Attached flat circle**, **Attached circle on stem** or **Separate token** (unchanged).
+- Flat circle: hinged on the top edge of the first panel, next to the glue tab.
+- Pyramid: a triangle and glue flap above each panel, raised to a point on top of the pawn.
+- Circle on stem: a whole circle, joined at the glue tab, that folds to sit centred on the top of the pawn.
+- A **What do these styles look like?** link opens a window sketching and explaining each style.
+- Attached triangles: one on each of the three panels, plus a plain one above the glue tab.
+- New project-level saved field `ovStyle`. Files without it load as separate tokens if overheads were switched on, and as triangles otherwise.
 
 ### Overhead tokens (toppers)
 - Optional round token per pawn, sitting on top of the trifold standee for top-down map views.
