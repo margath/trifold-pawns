@@ -1365,10 +1365,11 @@
                         <input type="checkbox" id="toggle-overhead" onchange="toggleOverhead(event)">
                         Overhead tokens
                     </label>
-                    <label class="check-row sub-check" id="overhead-style-row" title="Attached triangles or circles: printed as part of the standee strip, so they need Standees ticked. Separate token: a round token on its own sheet, for pawns you have already printed.">
+                    <label class="check-row sub-check" id="overhead-style-row" title="Attached styles: printed as part of the standee strip, so they need Standees ticked. Separate token: a round token on its own sheet, for pawns you have already printed.">
                         style
                         <select id="overhead-style" onchange="setOverheadStyle(event)">
                             <option value="triangles">Attached triangles</option>
+                            <option value="pyramid">Attached pyramid</option>
                             <option value="circle">Attached flat circle</option>
                             <option value="stem">Attached circle on stem</option>
                             <option value="separate">Separate token</option>
@@ -1571,7 +1572,7 @@
             </div>
         </div>
 
-        <!-- What the four overhead styles look like and how they go together. -->
+        <!-- What the overhead styles look like and how they go together. -->
         <div class="card-modal" id="overhead-modal">
             <div class="card-modal-panel" role="dialog" aria-modal="true" aria-labelledby="overhead-modal-title">
                 <div class="card-modal-header">
@@ -1580,7 +1581,7 @@
                 </div>
                 <div class="card-modal-body">
                     <p class="ov-style-lead">Pick a style under <b>Overhead tokens</b>; it applies to the whole project.
-                       In these sketches, dashed lines fold and solid lines cut. The three attached styles print with
+                       In these sketches, dashed lines fold and solid lines cut. The attached styles print with
                        the standees, so <b>Standees</b> must be ticked.</p>
                     <div class="ov-style-grid">
                         <section class="ov-style-card">
@@ -1588,6 +1589,13 @@
                             <p class="ov-style-tag">Default. Fastest to cut.</p>
                             <svg class="ov-diagram" viewBox="-10 0 222 148" role="img" aria-label="Strip with a triangle above the glue tab and each panel"><rect class="ovd-tab" x="20" y="100" width="26" height="42"/><rect class="ovd-panel" x="46" y="100" width="50" height="42"/><rect class="ovd-panel" x="96" y="100" width="50" height="42"/><rect class="ovd-panel" x="146" y="100" width="50" height="42"/><text x="33.0" y="124">GLUE</text><path class="ovd-shape" d="M46 100L71.0 56.7L96 100"/><path class="ovd-fold" d="M46 100H96"/><path class="ovd-shape" d="M96 100L121.0 56.7L146 100"/><path class="ovd-fold" d="M96 100H146"/><path class="ovd-shape" d="M146 100L171.0 56.7L196 100"/><path class="ovd-fold" d="M146 100H196"/><path class="ovd-plain" d="M20 100L33.0 77.5L46 100"/><path class="ovd-fold" d="M20 100H46"/></svg>
                             <p>A picture triangle on each of the three panels and a plain one on the GLUE tab. Glue the pawn, fold in the plain triangle first, then the others one at a time, gluing each down. The last one folded shows.</p>
+                        </section>
+                        <section class="ov-style-card">
+                            <h3>Attached pyramid</h3>
+                            <p class="ov-style-tag">A pointed topper.</p>
+                            <svg class="ov-diagram" viewBox="-10 0 222 148" role="img" aria-label="Strip with a triangle and glue flap above each panel"><rect class="ovd-tab" x="20" y="100" width="26" height="42"/><rect class="ovd-panel" x="46" y="100" width="50" height="42"/><rect class="ovd-panel" x="96" y="100" width="50" height="42"/><rect class="ovd-panel" x="146" y="100" width="50" height="42"/><text x="33.0" y="124">GLUE</text><path class="ovd-plain" d="M46 100L42.7 87.7L58.7 60L71 56.7Z"/><path class="ovd-shape" d="M46 100L71.0 56.7L96 100"/><path class="ovd-fold" d="M46 100L71.0 56.7M46 100H96"/><path class="ovd-plain" d="M96 100L92.7 87.7L108.7 60L121 56.7Z"/><path class="ovd-shape" d="M96 100L121.0 56.7L146 100"/><path class="ovd-fold" d="M96 100L121.0 56.7M96 100H146"/><path class="ovd-plain" d="M146 100L142.7 87.7L158.7 60L171 56.7Z"/><path class="ovd-shape" d="M146 100L171.0 56.7L196 100"/><path class="ovd-fold" d="M146 100L171.0 56.7M146 100H196"/></svg>
+                            <p>A triangle on each panel, each with a glue flap on its left side. Glue the pawn, crease every
+                               dashed line, then raise the triangles to a point, gluing each flap under its neighbour.</p>
                         </section>
                         <section class="ov-style-card">
                             <h3>Attached flat circle</h3>
@@ -1673,8 +1681,8 @@
             // each pawn can also opt out (pawn.ovSpine).
             showSpine: true,
             // How overheads are made: attached to the standee strip as
-            // 'triangles', a flat 'circle' or a circle on a 'stem', or as a
-            // 'separate' token.
+            // 'triangles', a 'pyramid', a flat 'circle' or a circle on a 'stem',
+            // or as a 'separate' token.
             ovStyle: 'triangles',
             // Print-only switch for the standee sheet (it always stays visible
             // on screen, because it is the editing surface), plus paper setup.
@@ -1810,7 +1818,7 @@
             { value: TOKEN_FIT, label: 'Fits standee top (folds on)' },
             { value: 1, label: 'Flat disc (1\u00d7 base)' }
         ];
-        const OVERHEAD_STYLES = ['triangles', 'circle', 'stem', 'separate'];
+        const OVERHEAD_STYLES = ['triangles', 'pyramid', 'circle', 'stem', 'separate'];
         function cleanOverheadStyle(v, fallback = 'triangles') { return OVERHEAD_STYLES.includes(v) ? v : fallback; }
         // True when overheads are part of the standee strip rather than pieces of their own.
         function overheadAttached() { return state.ovStyle !== 'separate'; }
@@ -4107,6 +4115,11 @@
                           '<li>Fold and glue the pawn as usual, with the stem sticking up from the glue tab at the back.</li>' +
                           '<li>Fold <b>1</b>: bend the stem outwards, over the top of the back panel, until it is level.</li>' +
                           '<li>Fold <b>2</b>: fold the circle back over the stem, picture side up. It now sits centred on the top of the pawn; a dab of glue between stem and circle holds it flat.</li></ol>'
+                        : state.ovStyle === 'pyramid'
+                        ? '<summary>How the pyramid goes together</summary><ol>' +
+                          '<li>Cut out the strip, triangles and flaps as one piece. Don\u2019t cut along the dashed lines.</li>' +
+                          '<li>Fold and glue the pawn as usual, then crease every dashed line above it.</li>' +
+                          '<li>Raise the triangles to a point, gluing each flap under the side of the neighbouring triangle. Press the last seam closed from outside.</li></ol>'
                         : '<summary>How the attached triangles go together</summary><ol>' +
                           '<li>Cut out the strip and all four triangles as one piece. Don\u2019t cut along the dashed lines where they join.</li>' +
                           '<li>Fold and glue the pawn as usual.</li>' +
@@ -4463,11 +4476,18 @@
         // side to the middle of its top are B / (2 sqrt 3), so the circle's
         // centre lands on the centre of the triangle.
         //
+        // 'pyramid': an equilateral triangle above each panel, with a glue flap on
+        // its left side. Raised until their tips meet, the three make a
+        // three-sided pyramid on top of the pawn.
+        //
         // 'triangles': one equilateral triangle the size of the top above each of
         // the three panels, all with the picture, plus a small plain one above the
         // glue tab to paste to.
         const ATTACH_PAD = 8;   // px above the highest flap, so its cut line is not clipped
         const STEM_W = 0.4;     // stem width, x pawn base width
+        // Depth of a pyramid glue flap. At every pawn size the app accepts, the
+        // first face's flap overhangs less than the narrowest glue tab.
+        function pyramidFlapPx(B) { return Math.max(0.18 * B, 45); }
         // Stem length between its two folds: the inradius of the pawn's top.
         function overheadStemPx(B) { return B / (2 * Math.sqrt(3)); }
 
@@ -4480,7 +4500,8 @@
             const tabW = strip.width - 3 * B;
             const style = state.ovStyle;
             const D = Math.round(B * TOKEN_FIT), r = D / 2;
-            const flapH = { circle: 1.5 * r, stem: overheadStemPx(B) + D, triangles: B * Math.sqrt(3) / 2 }[style];
+            const flapH = { circle: 1.5 * r, stem: overheadStemPx(B) + D,
+                            triangles: B * Math.sqrt(3) / 2, pyramid: B * Math.sqrt(3) / 2 }[style];
             const top = Math.ceil(flapH) + ATTACH_PAD;
 
             const pad = style === 'stem' ? Math.max(0, Math.ceil(r - (tabW - B / 2)) + 4) : 0;
@@ -4494,7 +4515,11 @@
 
             if (style === 'circle') paintCircleFlap(ctx, pawn, tabW + B / 2, top, D);
             else if (style === 'stem') paintStemCircle(ctx, pawn, pad, tabW, top, B, D);
-            else {
+            else if (style === 'pyramid') {
+                // Flaps first: each sits in the gap beside its face.
+                for (let i = 0; i < 3; i++) paintGlueFlap(ctx, tabW + i * B, top, B);
+                for (let i = 0; i < 3; i++) paintTriangleFlap(ctx, pawn, tabW + i * B, top, B, true);
+            } else {
                 for (let i = 0; i < 3; i++) paintTriangleFlap(ctx, pawn, tabW + i * B, top, B);
                 paintTabFlap(ctx, tabW, top, Math.min(tabW, B));
             }
@@ -4616,7 +4641,8 @@
             ctx.lineTo(x + side, y);
         }
 
-        function paintTriangleFlap(ctx, pawn, x, y, B) {
+        // foldLeft: the left side is a fold carrying a glue flap, not a cut.
+        function paintTriangleFlap(ctx, pawn, x, y, B, foldLeft = false) {
             const cx = x + B / 2;
             ctx.save();
             traceFlapTriangle(ctx, x, y, B); ctx.closePath();
@@ -4646,7 +4672,30 @@
             paintHinge(ctx, x, x + B, y);
             ctx.save();
             ctx.setLineDash([]); ctx.strokeStyle = '#222'; ctx.lineWidth = 2.5;
-            traceFlapTriangle(ctx, x, y, B); ctx.stroke();
+            if (foldLeft) { ctx.beginPath(); ctx.moveTo(x + B / 2, y - B * Math.sqrt(3) / 2); ctx.lineTo(x + B, y); }
+            else traceFlapTriangle(ctx, x, y, B);
+            ctx.stroke();
+            ctx.restore();
+
+            if (foldLeft) {
+                const side = () => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + B / 2, y - B * Math.sqrt(3) / 2); };
+                // Blanked first, as at the hinge, so the dashes read as a fold.
+                ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; side(); ctx.stroke(); ctx.restore();
+                strokeFold(ctx, side);
+            }
+        }
+
+        // A plain trapezoid on the left side of the face standing on (x, y), with
+        // 45-degree ends so it clears the 60-degree gap beside the next face.
+        function paintGlueFlap(ctx, x, y, B) {
+            const f = pyramidFlapPx(B), s = Math.sqrt(3) / 2;
+            // (t along the side from the base corner, n outwards from it) -> canvas
+            const at = (t, n) => [x + t * 0.5 - n * s, y - t * s - n * 0.5];
+            ctx.save();
+            ctx.beginPath(); ctx.moveTo(x, y);
+            [at(f, f), at(B - f, f), at(B, 0)].forEach(p => ctx.lineTo(p[0], p[1]));
+            ctx.fillStyle = '#e8e8e8'; ctx.fill();
+            ctx.setLineDash([]); ctx.strokeStyle = '#222'; ctx.lineWidth = 2.5; ctx.stroke();
             ctx.restore();
         }
 

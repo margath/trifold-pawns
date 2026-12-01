@@ -47,11 +47,12 @@ footer. The choice applies to the whole project and is saved with it.
 | Style | What prints | Use it for |
 | --- | --- | --- |
 | **Attached triangles** (default) | A triangle above each of the three panels, plus a small plain one above the glue tab. | New pawns, with straight cuts only. |
+| **Attached pyramid** | A triangle with a glue flap above each of the three panels. | A pointed, three-sided topper. |
 | **Attached flat circle** | A circle with a flat bottom above the first panel (next to the glue tab). | A round top with two flaps folded down the sides. |
 | **Attached circle on stem** | A whole circle on a short stem above the glue tab. | A flat round top centred on the pawn. |
 | **Separate token** | A round token on its own sheet, with an optional spine & foot. | Adding overheads to pawns you have already printed. |
 
-**What do these styles look like?**, under the style choice, sketches all four.
+**What do these styles look like?**, under the style choice, sketches each one.
 
 Projects saved before styles existed open as **Separate token** if overheads were
 switched on, and as **Attached triangles** otherwise.
@@ -72,6 +73,11 @@ switched on, and as **Attached triangles** otherwise.
   prints upside down on the sheet so it reads upright from the front. Where the tab is
   narrow the circle reaches past its left edge, making the printed piece wider. A dab
   of glue between stem and circle holds it flat.
+- **Pyramid:** three triangles the size of the pawn's top, each showing the picture,
+  with a grey glue flap on its left side. Glue the pawn, crease every dashed line, then
+  raise the triangles to a point, gluing each flap under the neighbouring triangle's
+  side; press the last seam closed from outside. It adds about 0.8 x the base width to
+  the pawn's height.
 - **Triangles:** each is the size of the pawn's top and shows the picture, with the name
   and number along its base. Glue the pawn, fold in the small plain triangle first, then
   the others one at a time, gluing each onto what is under it. The one folded last shows.
