@@ -10,6 +10,8 @@ Foldable paper standees, DM tracker sheets and Action Card references for tablet
 | `manifest.json` | PWA metadata (name, icons, colours, display mode). |
 | `service-worker.js` | Offline caching. Bump `CACHE_VERSION` on every deploy. |
 | `icons/` | App icons, including a maskable 512px variant for Android. |
+| `default-pawns.json` | Sample pawns loaded on first visit. |
+| `beta/` | A second copy of the app for trying changes first. It keeps its own saved data and offline cache, so it never touches the main app's. |
 
 ## Running it
 

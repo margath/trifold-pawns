@@ -10,6 +10,8 @@ Foldable paper standees, DM tracker sheets and Action Card references for tablet
 | `manifest.json` | PWA metadata (name, icons, colours, display mode). |
 | `service-worker.js` | Offline caching. Bump `CACHE_VERSION` on every deploy. |
 | `icons/` | App icons, including a maskable 512px variant for Android. |
+| `default-pawns.json` | Sample pawns loaded on first visit. |
+| `beta/` | A second copy of the app for trying changes first. It keeps its own saved data and offline cache, so it never touches the main app's. |
 
 ## Running it
 
@@ -37,6 +39,21 @@ visible beside its own settings. One pawn is open at a time; `Esc` closes it.
 
 Panel order follows dependency: **System** first (it decides which stat fields exist),
 then Name/Number, stats, traits, Action Cards, appearance, and image position.
+
+## Teams, borders and small screens
+
+- **Teams:** a pawn's **Border/X** colour is its team. Every distinct colour in the project
+  shows as a swatch (with a pawn count) in the pawn editor and in the **Names, numbers &
+  system** dialog, so a colour that any pawn already has can be picked again exactly.
+  The dialog has **Team for all** to set every row at once, and a **+** colour box to start a new team.
+- **Team names and order:** the **Teams...** dialog names each team and sets the order they
+  appear in on the GM summary sheet. With **order by team** on, pawns are grouped by team within
+  each system table, with a colour stripe and the team's name. Saved with the project.
+- **Borders:** **Solid**, **Dashed** or **None**, per pawn (editor) or for all pawns / per row (dialog).
+  Saved with the project; older files load as solid.
+- **Phones and tablets:** under 900px wide the sheets scale to fit the screen (print and exports are
+  unaffected); under 700px the header is compact, the control bar scrolls with the page and the
+  pawn editor fills the screen.
 
 ## Overhead tokens
 
@@ -219,3 +236,5 @@ reference are visible immediately.
 Cards existed) load without modification — missing fields are filled with blanks.
 
 - **Glue tab and image names:** the glue tab (with the optional QR) is at the left end of each pawn strip, so it tucks in and glues under the back panel's far edge. Images added from files take their file name as the pawn name (extension removed, underscores read as spaces); pasted images are left unnamed.
+- **Naming a batch:** after adding images from files, a dialog asks for each pawn's name, number and system (with a *System for all* shortcut). The footer's **Names, numbers & system...** button reopens it for all pawns at any time.
+- **Page layout:** printed standees and overhead tokens are centred on the sheet and spread evenly across its width when there are several columns (Word and OpenDoc exports match). Saved `.json` files begin with a `_note` saying to load them at https://trifold.gameportal.win.
